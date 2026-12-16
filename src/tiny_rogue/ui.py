@@ -15,6 +15,7 @@ from .game import Game
 from .highscores import HighScores, entry_from_game
 from .keys import Command, inventory_choice, is_cancel, parse_key
 from .look import look_around
+from .theme import COLOR_NAMES, THEME
 from .view import Draw
 
 QUIT_PROMPT = "Really quit? (y/n)"
@@ -118,6 +119,33 @@ class CursesScreen:
         self.win.keypad(True)
         with contextlib.suppress(curses.error):
             curses.curs_set(0)
+        self.attrs = self._build_attrs()
+
+    @staticmethod
+    def _build_attrs() -> dict[str, int]:
+        """Pre-compute a curses attribute for every theme style (monochrome if no colours)."""
+        colours = False
+        if curses.has_colors():
+            with contextlib.suppress(curses.error):
+                curses.start_color()
+                curses.use_default_colors()
+                colours = True
+        pairs: dict[str, int] = {}
+        if colours:
+            for number, name in enumerate(COLOR_NAMES):
+                if name == "default":
+                    continue
+                with contextlib.suppress(curses.error):
+                    curses.init_pair(number, getattr(curses, f"COLOR_{name.upper()}"), -1)
+                    pairs[name] = curses.color_pair(number)
+        attrs: dict[str, int] = {}
+        for style, look in THEME.items():
+            attr = pairs.get(look.fg, 0)
+            attr |= curses.A_BOLD if look.bold else 0
+            attr |= curses.A_DIM if look.dim else 0
+            attr |= curses.A_REVERSE if look.reverse else 0
+            attrs[style] = attr
+        return attrs
 
     def size(self) -> tuple[int, int]:
         return self.win.getmaxyx()
@@ -130,7 +158,7 @@ class CursesScreen:
                 continue
             # writing the bottom-right cell raises after drawing it, so the error is expected
             with contextlib.suppress(curses.error):
-                self.win.addstr(d.y, d.x, d.text[: cols - d.x], curses.A_NORMAL)
+                self.win.addstr(d.y, d.x, d.text[: cols - d.x], self.attrs.get(d.style, 0))
         self.win.refresh()
 
     def key(self) -> int:

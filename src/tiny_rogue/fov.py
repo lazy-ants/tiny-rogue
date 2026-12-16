@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .geometry import Point
+from .geometry import Point, line
 
 if TYPE_CHECKING:
     from .level import Level
@@ -82,3 +82,8 @@ def _cast(
                 new_start = right_slope
         if blocked:
             break
+
+
+def has_line_of_sight(level: Level, a: Point, b: Point) -> bool:
+    """True if no opaque tile lies strictly between ``a`` and ``b`` on a straight line."""
+    return all(level.transparent(p) for p in line(a, b)[1:-1])

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from .entities import Monster
+from .fov import has_line_of_sight
 from .geometry import chebyshev
 
 if TYPE_CHECKING:
@@ -76,7 +77,21 @@ def erratic(game: Game, monster: Monster) -> None:
 
 ERRATIC_CHANCE = 0.5
 
+
+def ranged(game: Game, monster: Monster) -> None:
+    """Archers shoot from a distance when they can see the player and melee when cornered."""
+    if adjacent_to_player(game, monster):
+        game.monster_attacks(monster)
+        return
+    dist = chebyshev(monster.pos, game.player.pos)
+    if dist <= monster.attack_range and has_line_of_sight(game.level, monster.pos, game.player.pos):
+        game.monster_attacks(monster, verb="shoots")
+    else:
+        step_toward_player(game, monster)
+
+
 BEHAVIOURS: dict[str, Callable[[Game, Monster], None]] = {
     "chase": chase,
     "erratic": erratic,
+    "ranged": ranged,
 }

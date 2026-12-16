@@ -135,7 +135,12 @@ class Game:
             return False
         key = self.player.inventory[index]
         template = items.get(key)
-        handler = {items.POTION: self._drink, items.SCROLL: self._read}.get(template.kind)
+        handler = {
+            items.POTION: self._drink,
+            items.SCROLL: self._read,
+            items.WEAPON: lambda t: self._equip(t, index),
+            items.ARMOR: lambda t: self._equip(t, index),
+        }.get(template.kind)
         if handler is None:
             self.log(f"You can't figure out how to use the {template.name}.")
             return False
@@ -159,6 +164,20 @@ class Game:
         else:  # pragma: no cover - guarded by the template table
             raise ValueError(f"unknown potion {template.key}")
         return True
+
+    def _equip(self, template: items.ItemTemplate, index: int) -> bool:
+        """Wield or wear the item; the previously equipped piece takes its place in the pack."""
+        p = self.player
+        slot = "weapon" if template.kind == items.WEAPON else "armor"
+        old = getattr(p, slot)
+        setattr(p, slot, template.key)
+        verb = "wield" if slot == "weapon" else "put on"
+        self.log(f"You {verb} the {template.name}.")
+        if old is None:
+            return True  # nothing to swap back: the item leaves the pack
+        p.inventory[index] = old
+        self.log(f"You stow the {items.get(old).name}.")
+        return False
 
     def _read(self, template: items.ItemTemplate) -> bool:
         self.log(f"You read the {template.name}.")

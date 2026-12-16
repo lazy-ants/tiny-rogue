@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from . import items
 from .geometry import Point
 
 PLAYER_START_HP = 30
@@ -55,6 +56,16 @@ class Player(Entity):
     gold: int = 0
     kills: int = 0
     inventory: list[str] = field(default_factory=list)
+    weapon: str | None = None
+    armor: str | None = None
+
+    @property
+    def attack_power(self) -> int:
+        return self.power + (items.get(self.weapon).value if self.weapon else 0)
+
+    @property
+    def armor_value(self) -> int:
+        return self.defense + (items.get(self.armor).value if self.armor else 0)
 
     @classmethod
     def new(cls, pos: Point) -> Player:

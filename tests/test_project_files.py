@@ -29,4 +29,4 @@ def test_ci_runs_lint_format_and_tests():
 
 
 def test_license_names_the_copyright_holder():
-    assert "Copyright (c) 2026 Lazy Ants Agency" in read("LICENSE")
+    assert "Copyright (c) 2026 Lazy Ants" in read("LICENSE")

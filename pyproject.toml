@@ -9,7 +9,7 @@ description = "A tiny terminal roguelike: procedural dungeons, shadowcast FOV, h
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Lazy Ants Agency" }]
+authors = [{ name = "Lazy Ants" }]
 keywords = ["roguelike", "game", "terminal", "curses"]
 dependencies = []
 

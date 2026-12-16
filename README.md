@@ -128,4 +128,4 @@ module map and for how to add a monster or an item.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT © Lazy Ants

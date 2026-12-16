@@ -16,6 +16,7 @@ from .tiles import Tile
 
 FOV_RADIUS = 8
 MAX_DEPTH = 8
+REGEN_INTERVAL = 9  # one HP per this many turns while fed
 
 
 class Game:
@@ -306,9 +307,34 @@ class Game:
             if monster in self.monsters:
                 ai.act(self, monster)
         self._tick_hunger()
+        self._regenerate()
         self._sense_traps()
         self.turn += 1
         self._check_player_death()
+
+    def _regenerate(self) -> None:
+        p = self.player
+        if p.alive and (self.turn + 1) % REGEN_INTERVAL == 0 and p.hunger in ("Fed", "Hungry"):
+            p.heal(1)
+
+    def rest(self, limit: int = 150) -> int:
+        """Wait until healed, a monster shows up, or ``limit`` turns pass. Returns turns spent."""
+        if self.over:
+            return 0
+        if self.enemies_in_sight():
+            self.log("You can't rest with enemies in sight.")
+            return 0
+        spent = 0
+        while spent < limit and not self.over and self.player.hp < self.player.max_hp:
+            self.wait()
+            spent += 1
+            if self.enemies_in_sight():
+                self.log("Something comes into view!")
+                break
+        return spent
+
+    def enemies_in_sight(self) -> list[Monster]:
+        return [m for m in self.monsters if self.level.is_visible(m.pos)]
 
     def _tick_hunger(self) -> None:
         p = self.player

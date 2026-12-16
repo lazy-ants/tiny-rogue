@@ -8,7 +8,7 @@ from . import ai, items
 from .combat import attack, roll_damage
 from .dungeon import generate_level
 from .entities import INVENTORY_SIZE, Monster, Player
-from .geometry import Point, add
+from .geometry import Point, add, manhattan
 from .level import Level
 from .monsters import choose_template, create_monster
 from .pathing import distance_map
@@ -135,7 +135,7 @@ class Game:
             return False
         key = self.player.inventory[index]
         template = items.get(key)
-        handler = {items.POTION: self._drink}.get(template.kind)
+        handler = {items.POTION: self._drink, items.SCROLL: self._read}.get(template.kind)
         if handler is None:
             self.log(f"You can't figure out how to use the {template.name}.")
             return False
@@ -158,6 +158,39 @@ class Game:
             self.log(f"Vitality surges through you. (+{template.value} max HP)")
         else:  # pragma: no cover - guarded by the template table
             raise ValueError(f"unknown potion {template.key}")
+        return True
+
+    def _read(self, template: items.ItemTemplate) -> bool:
+        self.log(f"You read the {template.name}.")
+        if template.key == "scroll_teleport":
+            far = [
+                p
+                for p in self.free_floor(self.level, avoid_start_room=False)
+                if manhattan(p, self.player.pos) >= 10
+            ]
+            if far:
+                self.player.pos = self.rng.choice(far)
+                self.log("The world lurches and you find yourself elsewhere.")
+                self._pick_up()
+            else:
+                self.log("Nothing happens.")
+        elif template.key == "scroll_mapping":
+            self.level.reveal_all()
+            self.log("A map of the floor etches itself into your mind.")
+        elif template.key == "scroll_fire":
+            burning = [m for m in self.monsters if self.level.is_visible(m.pos)]
+            if not burning:
+                self.log("Flames dance harmlessly around you.")
+            for monster in burning:
+                monster.take_damage(template.value)
+                monster.alerted = True
+                if monster.alive:
+                    self.log(f"The {monster.name} is scorched for {template.value}.")
+                else:
+                    self.log(f"The {monster.name} burns to ash!")
+                    self._kill_monster(monster)
+        else:  # pragma: no cover - guarded by the template table
+            raise ValueError(f"unknown scroll {template.key}")
         return True
 
     def wait(self) -> bool:

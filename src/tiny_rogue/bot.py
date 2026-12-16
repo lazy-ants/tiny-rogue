@@ -8,23 +8,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import items
+from . import autoplay, items
 from .game import Game
 from .geometry import Point, chebyshev
-from .pathing import find_path, nearest
 
 HEAL_BELOW = 0.4
 REST_BELOW = 0.6
-DIRS = {
-    (0, -1),
-    (1, -1),
-    (1, 0),
-    (1, 1),
-    (0, 1),
-    (-1, 1),
-    (-1, 0),
-    (-1, -1),
-}
 
 
 @dataclass
@@ -98,14 +87,9 @@ class Bot:
 
     def _explore_or_descend(self, game: Game) -> bool:
         p, level = game.player, game.level
-        loot = {pos for pos in game.items if level.is_explored(pos)}
-        if loot:
-            path = self._path(game, lambda q: q in loot)
-            if path:
-                return self._follow(game, path)
-        frontier = self._path(game, lambda q: self._is_frontier(game, q))
-        if frontier:
-            return self._follow(game, frontier)
+        path = autoplay.explore_path(game)
+        if path:
+            return autoplay.step_along(game, path)
         if level.stairs_down is not None:
             if p.pos == level.stairs_down:
                 return game.descend()
@@ -117,39 +101,9 @@ class Bot:
             return self._walk_to(game, boss.pos)
         return game.wait()
 
-    # -- movement helpers --------------------------------------------------------------------
-    def _is_frontier(self, game: Game, q: Point) -> bool:
-        level = game.level
-        if not level.is_explored(q) or not level.walkable(q):
-            return False
-        return any(
-            level.in_bounds((q[0] + dx, q[1] + dy))
-            and not level.is_explored((q[0] + dx, q[1] + dy))
-            for dx, dy in DIRS
-        )
-
-    def _path(self, game: Game, predicate) -> list[Point] | None:
-        hidden = {pos for pos, revealed in game.traps.items() if revealed}
-        occupied = game.occupied()
-        explored = game.level.explored
-        guarded = lambda q: q in explored and predicate(q)  # noqa: E731
-        return nearest(game.level, game.player.pos, guarded, blocked=hidden | occupied) or nearest(
-            game.level, game.player.pos, guarded, blocked=occupied
-        )
-
     def _walk_to(self, game: Game, goal: Point) -> bool:
-        hidden = {pos for pos, revealed in game.traps.items() if revealed}
-        path = find_path(game.level, game.player.pos, goal, hidden) or find_path(
-            game.level, game.player.pos, goal
-        )
-        return self._follow(game, path) if path else game.wait()
-
-    def _follow(self, game: Game, path: list[Point]) -> bool:
-        if not path:
-            return game.wait()
-        nxt = path[0]
-        pos = game.player.pos
-        return game.move_player(nxt[0] - pos[0], nxt[1] - pos[1])
+        path = autoplay.path_to(game, goal)
+        return autoplay.step_along(game, path) if path else game.wait()
 
 
 @dataclass(frozen=True)

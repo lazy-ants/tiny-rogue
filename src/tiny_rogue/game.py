@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from . import ai, items
+from . import ai, autoplay, items
 from .combat import attack, roll_damage
 from .dungeon import generate_level
 from .entities import INVENTORY_SIZE, MAX_SATIETY, Monster, Player
@@ -316,6 +316,28 @@ class Game:
         p = self.player
         if p.alive and (self.turn + 1) % REGEN_INTERVAL == 0 and p.hunger in ("Fed", "Hungry"):
             p.heal(1)
+
+    def auto_explore(self) -> int:
+        """Walk towards loot and unexplored ground until something interrupts. Returns turns."""
+        spent = autoplay.run(self, autoplay.explore_path)
+        if spent == 0 and not self.enemies_in_sight() and not self.over:
+            self.log(
+                "There is nothing left to explore here."
+                if self.level.stairs_down
+                else "Nowhere left to explore; the dragon must be near."
+            )
+        return spent
+
+    def go_down(self) -> int:
+        """Take the stairs if standing on them, otherwise travel to known stairs."""
+        if self.over:
+            return 0
+        if self.level.get(self.player.pos) == Tile.STAIRS_DOWN:
+            return 1 if self.descend() else 0
+        if self.level.stairs_down is None or not self.level.is_explored(self.level.stairs_down):
+            self.log("You haven't found the stairs down yet.")
+            return 0
+        return autoplay.run(self, autoplay.stairs_path)
 
     def rest(self, limit: int = 150) -> int:
         """Wait until healed, a monster shows up, or ``limit`` turns pass. Returns turns spent."""

@@ -32,12 +32,12 @@ MONSTERS: dict[str, MonsterTemplate] = {
         MonsterTemplate("rat", "rat", "r", 4, 2, 0, 3, "chase", 1, 3, 10),
         MonsterTemplate("bat", "bat", "b", 3, 2, 0, 3, "erratic", 1, 5, 8),
         MonsterTemplate("kobold", "kobold", "k", 7, 3, 0, 5, "chase", 1, 4, 8),
-        MonsterTemplate("goblin", "goblin", "g", 10, 4, 1, 8, "chase", 2, 6, 8),
-        MonsterTemplate("archer", "goblin archer", "a", 7, 4, 0, 9, "ranged", 3, 8, 6, 1, 6),
+        MonsterTemplate("goblin", "goblin", "g", 11, 5, 1, 8, "chase", 2, 6, 8),
+        MonsterTemplate("archer", "goblin archer", "a", 7, 5, 0, 9, "ranged", 3, 8, 6, 1, 6),
         MonsterTemplate("imp", "imp", "i", 8, 4, 0, 10, "coward", 3, 7, 5),
-        MonsterTemplate("ogre", "ogre", "O", 24, 7, 2, 20, "chase", 5, 8, 4, 2),
-        MonsterTemplate("troll", "troll", "T", 32, 8, 3, 30, "chase", 7, 8, 3),
-        MonsterTemplate("dragon", "ancient dragon", "D", 70, 10, 4, 100, "boss", 8, 8, 0, 1, 6),
+        MonsterTemplate("ogre", "ogre", "O", 26, 8, 2, 20, "chase", 5, 8, 4, 2),
+        MonsterTemplate("troll", "troll", "T", 34, 9, 3, 30, "chase", 7, 8, 3),
+        MonsterTemplate("dragon", "ancient dragon", "D", 100, 12, 5, 100, "boss", 8, 8, 0, 1, 6),
     )
 }
 

@@ -19,7 +19,7 @@ def test_items_are_lettered_in_order_with_descriptions():
     g = arena_game()
     g.player.inventory = ["potion_heal", "scroll_fire", "ration"]
     lines = [d.text for d in inventory_frame(g) if d.style == "overlay" and ")" in d.text]
-    assert lines[0].startswith("a) healing potion") and "Restores 15 HP." in lines[0]
+    assert lines[0].startswith("a) healing potion") and "Restores 12 HP." in lines[0]
     assert lines[1].startswith("b) scroll of fire")
     assert lines[2].startswith("c) food ration")
 

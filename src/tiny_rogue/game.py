@@ -16,7 +16,7 @@ from .tiles import Tile
 
 FOV_RADIUS = 8
 MAX_DEPTH = 8
-REGEN_INTERVAL = 9  # one HP per this many turns while fed
+REGEN_INTERVAL = 12  # one HP per this many turns while fed
 
 
 class Game:
@@ -74,7 +74,7 @@ class Game:
         """Scatter monsters suited to the current depth on a freshly generated floor."""
         if self.depth == self.max_depth:
             self._place_boss(level)
-        count = min(12, 3 + self.depth + self.rng.randint(0, 2))
+        count = min(14, 4 + self.depth + self.rng.randint(0, 3))
         for _ in range(count):
             spots = self.free_floor(level)
             if not spots:
@@ -111,7 +111,7 @@ class Game:
             ]
             if spots:
                 self.items[self.rng.choice(spots)] = items.choose_item(self.depth, self.rng).key
-        for key, chance in (("gold", 0.8), ("ration", 0.7)):
+        for key, chance in (("gold", 0.8), ("ration", 0.5)):
             spots = [
                 p for p in self.free_floor(level, avoid_start_room=False) if p not in self.items
             ]

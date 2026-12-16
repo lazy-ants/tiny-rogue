@@ -23,7 +23,7 @@ class ItemTemplate:
 ITEMS: dict[str, ItemTemplate] = {
     t.key: t
     for t in (
-        ItemTemplate("potion_heal", "healing potion", "!", POTION, 15, 1, 10, "Restores 15 HP."),
+        ItemTemplate("potion_heal", "healing potion", "!", POTION, 12, 1, 7, "Restores 12 HP."),
         ItemTemplate("potion_might", "potion of might", "!", POTION, 1, 2, 3, "+1 power, forever."),
         ItemTemplate(
             "potion_vigor", "potion of vigor", "!", POTION, 6, 2, 3, "+6 max HP, forever."
@@ -39,7 +39,7 @@ ITEMS: dict[str, ItemTemplate] = {
         ItemTemplate("leather", "leather armor", "[", ARMOR, 1, 1, 6, "+1 defense."),
         ItemTemplate("chain", "chain mail", "[", ARMOR, 2, 3, 4, "+2 defense."),
         ItemTemplate("plate", "plate armor", "[", ARMOR, 4, 5, 3, "+4 defense."),
-        ItemTemplate("ration", "food ration", "%", FOOD, 450, 1, 8, "Restores 450 food."),
+        ItemTemplate("ration", "food ration", "%", FOOD, 400, 1, 8, "Restores 400 food."),
     )
 }
 GOLD_TEMPLATE = ItemTemplate("gold", "gold", "$", GOLD, 0, 1, 0, "Counts towards your score.")

@@ -50,7 +50,7 @@ def test_eating_restores_food_and_consumes_the_ration():
     g.player.satiety = 200
     g.player.inventory.append("ration")
     assert g.use_item(0)
-    assert g.player.satiety == 200 + 450 - 1  # minus the turn spent eating
+    assert g.player.satiety == 200 + 400 - 1  # minus the turn spent eating
     assert not g.player.inventory
 
 

@@ -10,7 +10,7 @@ def test_healing_potion_restores_hp_up_to_the_maximum_and_is_consumed():
     g = arena_game()
     g.player.hp = 10
     assert drink(g, "potion_heal")
-    assert g.player.hp == 25 and not g.player.inventory
+    assert g.player.hp == 22 and not g.player.inventory
     g.player.hp = g.player.max_hp - 3
     drink(g, "potion_heal")
     assert g.player.hp == g.player.max_hp

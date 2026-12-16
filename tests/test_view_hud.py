@@ -68,7 +68,7 @@ def test_visible_enemies_are_listed_with_hp():
     g.monsters.append(m)
     g.monsters.append(create_monster("rat", (36, 12)))  # out of sight
     text = text_of(sidebar_draws(g))
-    assert "g goblin 4/10" in text and "rat" not in text
+    assert "g goblin 4/11" in text and "rat" not in text
 
 
 def test_log_shows_the_last_three_messages_newest_highlighted():

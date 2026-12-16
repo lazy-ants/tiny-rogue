@@ -7,7 +7,7 @@ from tiny_rogue.monsters import candidates
 @pytest.mark.parametrize("seed", range(25))
 def test_monsters_spawn_in_valid_unique_places_away_from_the_start(seed):
     g = Game(seed)
-    assert 4 <= len(g.monsters) <= 6  # depth 1: 3 + 1 + (0..2)
+    assert 5 <= len(g.monsters) <= 8  # depth 1: 4 + 1 + (0..3)
     spots = [m.pos for m in g.monsters]
     assert len(set(spots)) == len(spots)
     start_room = g.level.rooms[0]
@@ -35,4 +35,4 @@ def test_deeper_floors_have_more_monsters():
     g.depth = 6
     g.monsters.clear()
     g._populate(g.level)
-    assert 9 <= len(g.monsters) <= 11
+    assert 10 <= len(g.monsters) <= 13  # 4 + 6 + (0..3)

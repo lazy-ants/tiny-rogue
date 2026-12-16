@@ -76,7 +76,7 @@ def test_inventory_use_by_letter(tmp_path):
     g.player.inventory.append("potion_heal")
     app, screen = make("ia", tmp_path, g)
     play_until_out_of_keys(app)
-    assert g.player.hp == 20 and not g.player.inventory
+    assert g.player.hp == 17 and not g.player.inventory
     assert any("Inventory" in " ".join(d.text for d in f) for f in screen.frames)
 
 

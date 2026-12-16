@@ -56,4 +56,27 @@ def chase(game: Game, monster: Monster) -> None:
         step_toward_player(game, monster)
 
 
-BEHAVIOURS: dict[str, Callable[[Game, Monster], None]] = {"chase": chase}
+def random_step(game: Game, monster: Monster) -> bool:
+    """Flutter to a random free neighbouring tile."""
+    occupied = game.occupied() | {game.player.pos}
+    options = [n for n in game.level.neighbours8(monster.pos) if n not in occupied]
+    if not options:
+        return False
+    monster.pos = game.rng.choice(options)
+    return True
+
+
+def erratic(game: Game, monster: Monster) -> None:
+    """Bats: half of their moves are random, the rest are a normal chase."""
+    if game.rng.random() < ERRATIC_CHANCE:
+        random_step(game, monster)
+    else:
+        chase(game, monster)
+
+
+ERRATIC_CHANCE = 0.5
+
+BEHAVIOURS: dict[str, Callable[[Game, Monster], None]] = {
+    "chase": chase,
+    "erratic": erratic,
+}

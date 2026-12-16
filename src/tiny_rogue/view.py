@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import items
+from .entities import INVENTORY_SIZE
 from .game import Game
 from .geometry import Point
 from .tiles import Tile, glyph
@@ -165,3 +166,41 @@ def build_frame(game: Game, cols: int = MIN_COLS, rows: int = MIN_ROWS) -> list[
         *log_draws(game, cols),
         Draw(MIN_ROWS - 1, 0, fit(HINTS, cols - 1), "hud_dim"),
     ]
+
+
+# -- overlays --------------------------------------------------------------------------------
+OVERLAY_X = 2
+OVERLAY_Y = 1
+OVERLAY_WIDTH = MAP_COLS - 4
+
+
+def _panel(lines: list[tuple[str, str]], height: int | None = None) -> list[Draw]:
+    """A blank, bordered-by-whitespace panel over the map with the given ``(text, style)`` lines."""
+    height = height or len(lines) + 2
+    draws = [Draw(OVERLAY_Y + i, OVERLAY_X, " " * OVERLAY_WIDTH, "overlay") for i in range(height)]
+    for i, (text, style) in enumerate(lines):
+        draws.append(Draw(OVERLAY_Y + 1 + i, OVERLAY_X + 1, fit(text, OVERLAY_WIDTH - 2), style))
+    return draws
+
+
+def inventory_frame(game: Game) -> list[Draw]:
+    p = game.player
+    lines: list[tuple[str, str]] = [
+        ("Inventory  (letter: use / equip,  Esc: close)", "overlay_title")
+    ]
+    if not p.inventory:
+        lines.append(("Your pack is empty.", "overlay_dim"))
+    for i, key in enumerate(p.inventory):
+        t = items.get(key)
+        lines.append((f"{chr(ord('a') + i)}) {t.name:<20} {t.blurb}", "overlay"))
+    lines.append(("", "overlay"))
+    weapon = items.get(p.weapon) if p.weapon else None
+    armor = items.get(p.armor) if p.armor else None
+    lines.append(
+        (f"Wielding: {weapon.name + f' (+{weapon.value})' if weapon else 'nothing'}", "overlay")
+    )
+    lines.append(
+        (f"Wearing:  {armor.name + f' (+{armor.value})' if armor else 'nothing'}", "overlay")
+    )
+    lines.append((f"Pack: {len(p.inventory)}/{INVENTORY_SIZE}", "overlay_dim"))
+    return _panel(lines)

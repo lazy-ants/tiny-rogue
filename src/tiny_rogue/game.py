@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import random
 
-from .combat import attack
+from . import ai
+from .combat import attack, roll_damage
 from .dungeon import generate_level
 from .entities import Monster, Player
 from .geometry import Point, add
 from .level import Level
 from .monsters import choose_template, create_monster
+from .pathing import distance_map
 
 FOV_RADIUS = 8
 MAX_DEPTH = 8
@@ -24,6 +26,8 @@ class Game:
         self.turn = 0
         self.state = "playing"  # "playing" | "dead" | "won"
         self.killed_by: str | None = None
+        self._dmap_key: tuple[int, Point] | None = None
+        self._dmap: dict[Point, int] = {}
         self.messages: list[str] = []
         self.level = generate_level(self.rng)
         self.monsters: list[Monster] = []
@@ -97,11 +101,36 @@ class Game:
         return True
 
     def end_turn(self) -> None:
+        self._refresh_view()
+        for monster in list(self.monsters):
+            if self.over:
+                break
+            if monster in self.monsters:
+                ai.act(self, monster)
         self.turn += 1
         self._check_player_death()
-        self._refresh_view()
+
+    def occupied(self) -> set[Point]:
+        return {m.pos for m in self.monsters}
+
+    def distance_to_player(self) -> dict[Point, int]:
+        """Steps from the player to nearby tiles, computed once per turn and cached."""
+        key = (self.turn, self.player.pos)
+        if self._dmap_key != key:
+            self._dmap = distance_map(self.level, self.player.pos, max_dist=30)
+            self._dmap_key = key
+        return self._dmap
 
     # -- combat ------------------------------------------------------------------------------
+    def monster_attacks(
+        self, monster: Monster, power: int | None = None, verb: str = "hits"
+    ) -> None:
+        damage, crit = roll_damage(
+            monster.attack_power if power is None else power, self.player.armor_value, self.rng
+        )
+        lost = self.damage_player(damage, f"a {monster.name}")
+        self.log(f"The {monster.name} {verb} you for {lost}{'!' if crit else '.'}")
+
     def _player_attacks(self, monster: Monster) -> None:
         result = attack(self.player, monster, self.rng)
         monster.alerted = True

@@ -1,0 +1,59 @@
+"""Monster behaviours. Each behaviour decides one action for one monster per turn."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from .entities import Monster
+from .geometry import chebyshev
+
+if TYPE_CHECKING:
+    from .game import Game
+
+
+def act(game: Game, monster: Monster) -> None:
+    """Run one monster's turn."""
+    if not monster.alerted:
+        if not game.level.is_visible(monster.pos):
+            return
+        monster.alerted = True
+    if game.turn % monster.speed != 0:
+        return
+    BEHAVIOURS.get(monster.behaviour, chase)(game, monster)
+
+
+def adjacent_to_player(game: Game, monster: Monster) -> bool:
+    return chebyshev(monster.pos, game.player.pos) == 1 and game.level.can_step(
+        monster.pos, game.player.pos
+    )
+
+
+def step_toward_player(game: Game, monster: Monster) -> bool:
+    """Move one tile downhill on the distance map towards the player."""
+    dmap = game.distance_to_player()
+    here = dmap.get(monster.pos)
+    if here is None:
+        return False
+    occupied = game.occupied()
+    best, best_dist = None, here
+    for nxt in game.level.neighbours8(monster.pos):
+        d = dmap.get(nxt)
+        if d is None or nxt in occupied or nxt == game.player.pos:
+            continue
+        if d < best_dist:
+            best, best_dist = nxt, d
+    if best is None:
+        return False
+    monster.pos = best
+    return True
+
+
+def chase(game: Game, monster: Monster) -> None:
+    if adjacent_to_player(game, monster):
+        game.monster_attacks(monster)
+    else:
+        step_toward_player(game, monster)
+
+
+BEHAVIOURS: dict[str, Callable[[Game, Monster], None]] = {"chase": chase}

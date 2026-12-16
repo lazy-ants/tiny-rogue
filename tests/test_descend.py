@@ -59,14 +59,14 @@ def test_descending_is_deterministic():
     assert second_floor(9) == second_floor(9)
 
 
-def test_cannot_descend_past_the_last_floor():
+def test_the_last_floor_has_no_stairs_to_take():
     g = Game(6, max_depth=2)
     stand_on_stairs(g)
     g.descend()
-    stand_on_stairs(g)
-    assert not g.descend()
     assert g.depth == 2
-    assert "no way further" in g.messages[-1]
+    assert g.level.stairs_down is None
+    assert not g.descend()
+    assert "no stairs" in g.messages[-1]
 
 
 def test_cannot_descend_when_dead():

@@ -128,9 +128,32 @@ def coward(game: Game, monster: Monster) -> None:
         game.monster_attacks(monster)
 
 
+BREATH_COOLDOWN = 4
+
+
+def boss(game: Game, monster: Monster) -> None:
+    """The dragon claws adjacent targets and breathes fire along clear lines every few turns."""
+    if monster.cooldown > 0:
+        monster.cooldown -= 1
+    if adjacent_to_player(game, monster):
+        game.monster_attacks(monster)
+        return
+    dist = chebyshev(monster.pos, game.player.pos)
+    if (
+        monster.cooldown == 0
+        and dist <= monster.attack_range
+        and has_line_of_sight(game.level, monster.pos, game.player.pos)
+    ):
+        monster.cooldown = BREATH_COOLDOWN
+        game.monster_attacks(monster, power=monster.power - 1, verb="scorches")
+        return
+    step_toward_player(game, monster)
+
+
 BEHAVIOURS: dict[str, Callable[[Game, Monster], None]] = {
     "chase": chase,
     "erratic": erratic,
     "ranged": ranged,
     "coward": coward,
+    "boss": boss,
 }

@@ -104,3 +104,4 @@ class Monster(Entity):
     attack_range: int = 1
     alerted: bool = False
     fleeing: bool = False
+    cooldown: int = 0

@@ -69,6 +69,8 @@ class Game:
 
     def _populate(self, level: Level) -> None:
         """Scatter monsters suited to the current depth on a freshly generated floor."""
+        if self.depth == self.max_depth:
+            self._place_boss(level)
         count = min(12, 3 + self.depth + self.rng.randint(0, 2))
         for _ in range(count):
             spots = self.free_floor(level)
@@ -77,6 +79,16 @@ class Game:
             template = choose_template(self.depth, self.rng)
             self.monsters.append(create_monster(template.key, self.rng.choice(spots)))
         self._scatter_items(level)
+
+    def _place_boss(self, level: Level) -> None:
+        """The last floor has no stairs: the dragon guards where they would have been."""
+        lair = level.stairs_down
+        if lair is None:
+            return
+        level.set(lair, Tile.FLOOR)
+        level.stairs_down = None
+        self.monsters.append(create_monster("dragon", lair))
+        self.log("A great shadow stirs somewhere on this floor...")
 
     def _scatter_items(self, level: Level) -> None:
         """Loot on the floor: a few items, some gold, and usually a bite to eat."""
@@ -119,9 +131,6 @@ class Game:
             return False
         if self.level.get(self.player.pos) != Tile.STAIRS_DOWN:
             self.log("There are no stairs here.")
-            return False
-        if self.depth >= self.max_depth:
-            self.log("The stairs crumble; there is no way further down.")
             return False
         self.depth += 1
         self._enter_new_floor()
@@ -313,6 +322,9 @@ class Game:
     def _kill_monster(self, monster: Monster) -> None:
         self.monsters.remove(monster)
         self.player.kills += 1
+        if monster.behaviour == "boss":
+            self.state = "won"
+            self.log(f"The {monster.name} falls! You have conquered the dungeon!")
 
     def damage_player(self, amount: int, source: str) -> int:
         """Hurt the player; the first source to bring HP to zero is recorded as the killer."""

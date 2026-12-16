@@ -5,8 +5,10 @@ from __future__ import annotations
 import random
 
 from .dungeon import generate_level
-from .entities import Player
-from .geometry import add
+from .entities import Monster, Player
+from .geometry import Point, add
+from .level import Level
+from .monsters import choose_template, create_monster
 
 FOV_RADIUS = 8
 MAX_DEPTH = 8
@@ -22,7 +24,9 @@ class Game:
         self.state = "playing"  # "playing" | "dead" | "won"
         self.messages: list[str] = []
         self.level = generate_level(self.rng)
+        self.monsters: list[Monster] = []
         self.player = Player.new(self.level.start)
+        self._populate(self.level)
         self._refresh_view()
         self.log("You enter the dungeon. Find the stairs down.")
 
@@ -36,6 +40,34 @@ class Game:
 
     def _refresh_view(self) -> None:
         self.level.update_fov(self.player.pos, FOV_RADIUS)
+
+    def monster_at(self, pos: Point) -> Monster | None:
+        for m in self.monsters:
+            if m.pos == pos:
+                return m
+        return None
+
+    def free_floor(self, level: Level, avoid_start_room: bool = True) -> list[Point]:
+        """Walkable tiles without monsters, optionally excluding the arrival room and stairs."""
+        start_room = level.rooms[0]
+        taken = {m.pos for m in self.monsters}
+        return [
+            p
+            for p in level.floor_points()
+            if p not in taken
+            and p != level.stairs_down
+            and not (avoid_start_room and start_room.contains(p))
+        ]
+
+    def _populate(self, level: Level) -> None:
+        """Scatter monsters suited to the current depth on a freshly generated floor."""
+        count = min(12, 3 + self.depth + self.rng.randint(0, 2))
+        for _ in range(count):
+            spots = self.free_floor(level)
+            if not spots:
+                break
+            template = choose_template(self.depth, self.rng)
+            self.monsters.append(create_monster(template.key, self.rng.choice(spots)))
 
     # -- actions -----------------------------------------------------------------------------
     def move_player(self, dx: int, dy: int) -> bool:

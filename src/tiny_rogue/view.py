@@ -20,6 +20,10 @@ MIN_COLS = 80
 MIN_ROWS = 24
 MAP_ROWS = 20
 MAP_COLS = 60
+SIDEBAR_X = MAP_COLS + 1
+SIDEBAR_WIDTH = MIN_COLS - SIDEBAR_X
+LOG_LINES = 3
+HINTS = "move: hjklyubn/arrows  .wait r:rest >:stairs i:pack x:explore ;:look ?:help q:quit"
 
 
 @dataclass(frozen=True)
@@ -91,5 +95,73 @@ def map_draws(game: Game) -> list[Draw]:
     return draws
 
 
+def fit(text: str, width: int) -> str:
+    return text if len(text) <= width else text[: max(0, width - 1)] + "…"
+
+
+def bar(value: int, maximum: int, width: int = 10) -> str:
+    filled = 0 if maximum <= 0 else round(width * max(0, min(value, maximum)) / maximum)
+    return "#" * filled + "-" * (width - filled)
+
+
+def _hp_style(hp: int, max_hp: int) -> str:
+    if hp * 10 <= max_hp * 3:
+        return "hud_danger"
+    return "hud_warn" if hp * 10 <= max_hp * 6 else "hud_good"
+
+
+def sidebar_draws(game: Game) -> list[Draw]:
+    p = game.player
+    w = SIDEBAR_WIDTH
+    weapon = items.get(p.weapon).name if p.weapon else "fists"
+    armor = items.get(p.armor).name if p.armor else "none"
+    hunger_style = {"Fed": "hud", "Hungry": "hud_warn"}.get(p.hunger, "hud_danger")
+    lines: list[tuple[str, str]] = [
+        ("TINY ROGUE", "title"),
+        (f"Depth {game.depth}/{game.max_depth}", "hud"),
+        ("", "hud"),
+        (f"HP {p.hp}/{p.max_hp}", _hp_style(p.hp, p.max_hp)),
+        (f"[{bar(p.hp, p.max_hp)}]", _hp_style(p.hp, p.max_hp)),
+        (f"Lv {p.level} XP {p.xp}/{p.xp_to_next}", "hud"),
+        (f"Pow {p.attack_power}  Def {p.armor_value}", "hud"),
+        (p.hunger, hunger_style),
+        (f"Gold {p.gold} Kills {p.kills}", "hud"),
+        (f"Turn {game.turn}", "hud_dim"),
+        ("", "hud"),
+        (f"Wpn {weapon}", "hud"),
+        (f"Arm {armor}", "hud"),
+        ("", "hud"),
+    ]
+    nearby = game.enemies_in_sight()[:5]
+    if nearby:
+        lines.append(("In sight:", "hud_dim"))
+        for m in nearby:
+            lines.append((f"{m.glyph} {m.name} {m.hp}/{m.max_hp}", "monster"))
+    return [
+        Draw(y, SIDEBAR_X, fit(text, w), style) for y, (text, style) in enumerate(lines) if text
+    ]
+
+
+def log_draws(game: Game, cols: int = MIN_COLS) -> list[Draw]:
+    recent = game.messages[-LOG_LINES:]
+    draws = []
+    for i, text in enumerate(recent):
+        newest = i == len(recent) - 1
+        draws.append(Draw(MAP_ROWS + i, 0, fit(text, cols - 1), "log_new" if newest else "log"))
+    return draws
+
+
+def too_small_frame(cols: int, rows: int) -> list[Draw]:
+    msg = f"Terminal too small: {cols}x{rows}, need {MIN_COLS}x{MIN_ROWS}"
+    return [Draw(0, 0, fit(msg, max(1, cols - 1)), "hud_danger")]
+
+
 def build_frame(game: Game, cols: int = MIN_COLS, rows: int = MIN_ROWS) -> list[Draw]:
-    return map_draws(game)
+    if cols < MIN_COLS or rows < MIN_ROWS:
+        return too_small_frame(cols, rows)
+    return [
+        *map_draws(game),
+        *sidebar_draws(game),
+        *log_draws(game, cols),
+        Draw(MIN_ROWS - 1, 0, fit(HINTS, cols - 1), "hud_dim"),
+    ]

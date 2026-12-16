@@ -12,6 +12,7 @@ from .geometry import Point, add, manhattan
 from .level import Level
 from .monsters import choose_template, create_monster
 from .pathing import distance_map
+from .tiles import Tile
 
 FOV_RADIUS = 8
 MAX_DEPTH = 8
@@ -29,9 +30,9 @@ class Game:
         self._dmap_key: tuple[int, Point] | None = None
         self._dmap: dict[Point, int] = {}
         self.messages: list[str] = []
-        self.level = generate_level(self.rng)
         self.monsters: list[Monster] = []
         self.items: dict[Point, str] = {}
+        self.level = generate_level(self.rng)
         self.player = Player.new(self.level.start)
         self._populate(self.level)
         self._refresh_view()
@@ -111,6 +112,30 @@ class Game:
         self._pick_up()
         self.end_turn()
         return True
+
+    def descend(self) -> bool:
+        """Take the stairs down if standing on them. Returns True if a turn was spent."""
+        if self.over:
+            return False
+        if self.level.get(self.player.pos) != Tile.STAIRS_DOWN:
+            self.log("There are no stairs here.")
+            return False
+        if self.depth >= self.max_depth:
+            self.log("The stairs crumble; there is no way further down.")
+            return False
+        self.depth += 1
+        self._enter_new_floor()
+        self.turn += 1
+        self.log(f"You descend to depth {self.depth}.")
+        return True
+
+    def _enter_new_floor(self) -> None:
+        self.monsters.clear()
+        self.items.clear()
+        self.level = generate_level(self.rng)
+        self.player.pos = self.level.start
+        self._populate(self.level)
+        self._refresh_view()
 
     def _pick_up(self) -> None:
         key = self.items.get(self.player.pos)

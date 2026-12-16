@@ -1,0 +1,67 @@
+"""Things that live on the map."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .geometry import Point
+
+PLAYER_START_HP = 30
+PLAYER_BASE_POWER = 4
+PLAYER_BASE_DEFENSE = 0
+
+
+@dataclass(kw_only=True)
+class Entity:
+    name: str
+    glyph: str
+    pos: Point
+    hp: int
+    max_hp: int
+    power: int
+    defense: int
+
+    @property
+    def alive(self) -> bool:
+        return self.hp > 0
+
+    @property
+    def attack_power(self) -> int:
+        """Power used when attacking; subclasses add equipment bonuses."""
+        return self.power
+
+    @property
+    def armor_value(self) -> int:
+        return self.defense
+
+    def take_damage(self, amount: int) -> int:
+        """Apply damage, never dropping below zero. Returns the HP actually lost."""
+        lost = max(0, min(amount, self.hp))
+        self.hp -= lost
+        return lost
+
+    def heal(self, amount: int) -> int:
+        """Restore HP up to the maximum. Returns the HP actually gained."""
+        gained = max(0, min(amount, self.max_hp - self.hp))
+        self.hp += gained
+        return gained
+
+
+@dataclass(kw_only=True)
+class Player(Entity):
+    level: int = 1
+    xp: int = 0
+    gold: int = 0
+    kills: int = 0
+
+    @classmethod
+    def new(cls, pos: Point) -> Player:
+        return cls(
+            name="you",
+            glyph="@",
+            pos=pos,
+            hp=PLAYER_START_HP,
+            max_hp=PLAYER_START_HP,
+            power=PLAYER_BASE_POWER,
+            defense=PLAYER_BASE_DEFENSE,
+        )

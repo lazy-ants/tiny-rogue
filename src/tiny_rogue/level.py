@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .geometry import DIRS_4, DIRS_8, Point, add
 from .tiles import Tile, is_transparent, is_walkable
+
+if TYPE_CHECKING:
+    from .room import Room
 
 
 class Level:
@@ -13,6 +18,7 @@ class Level:
         self.width = width
         self.height = height
         self._tiles: list[list[Tile]] = [[Tile.WALL] * width for _ in range(height)]
+        self.rooms: list[Room] = []
 
     def in_bounds(self, p: Point) -> bool:
         return 0 <= p[0] < self.width and 0 <= p[1] < self.height

@@ -7,7 +7,7 @@ import random
 from . import ai, items
 from .combat import attack, roll_damage
 from .dungeon import generate_level
-from .entities import INVENTORY_SIZE, Monster, Player
+from .entities import INVENTORY_SIZE, MAX_SATIETY, Monster, Player
 from .geometry import Point, add, manhattan
 from .level import Level
 from .monsters import choose_template, create_monster
@@ -165,6 +165,7 @@ class Game:
             items.SCROLL: self._read,
             items.WEAPON: lambda t: self._equip(t, index),
             items.ARMOR: lambda t: self._equip(t, index),
+            items.FOOD: self._eat,
         }.get(template.kind)
         if handler is None:
             self.log(f"You can't figure out how to use the {template.name}.")
@@ -188,6 +189,15 @@ class Game:
             self.log(f"Vitality surges through you. (+{template.value} max HP)")
         else:  # pragma: no cover - guarded by the template table
             raise ValueError(f"unknown potion {template.key}")
+        return True
+
+    def _eat(self, template: items.ItemTemplate) -> bool:
+        p = self.player
+        p.satiety = min(MAX_SATIETY, p.satiety + template.value)
+        self.log(
+            f"You eat the {template.name}. "
+            + ("You feel full." if p.satiety == MAX_SATIETY else "Tasty.")
+        )
         return True
 
     def _equip(self, template: items.ItemTemplate, index: int) -> bool:
@@ -250,8 +260,24 @@ class Game:
                 break
             if monster in self.monsters:
                 ai.act(self, monster)
+        self._tick_hunger()
         self.turn += 1
         self._check_player_death()
+
+    def _tick_hunger(self) -> None:
+        p = self.player
+        before = p.hunger
+        p.satiety = max(0, p.satiety - 1)
+        if p.hunger != before:
+            self.log(
+                {
+                    "Hungry": "Your stomach growls. You are hungry.",
+                    "Weak": "You feel weak from hunger!",
+                    "Starving": "You are starving!",
+                }[p.hunger]
+            )
+        if p.satiety == 0:
+            self.damage_player(1, "starvation")
 
     def occupied(self) -> set[Point]:
         return {m.pos for m in self.monsters}

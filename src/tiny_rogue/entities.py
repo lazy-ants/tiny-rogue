@@ -11,6 +11,9 @@ PLAYER_START_HP = 30
 PLAYER_BASE_POWER = 4
 PLAYER_BASE_DEFENSE = 0
 INVENTORY_SIZE = 12
+MAX_SATIETY = 1000
+HUNGRY_BELOW = 300
+WEAK_BELOW = 100
 
 
 @dataclass(kw_only=True)
@@ -58,6 +61,7 @@ class Player(Entity):
     inventory: list[str] = field(default_factory=list)
     weapon: str | None = None
     armor: str | None = None
+    satiety: int = MAX_SATIETY
 
     @property
     def attack_power(self) -> int:
@@ -66,6 +70,17 @@ class Player(Entity):
     @property
     def armor_value(self) -> int:
         return self.defense + (items.get(self.armor).value if self.armor else 0)
+
+    @property
+    def hunger(self) -> str:
+        """``Fed`` -> ``Hungry`` -> ``Weak`` -> ``Starving`` (taking damage every turn)."""
+        if self.satiety <= 0:
+            return "Starving"
+        if self.satiety < WEAK_BELOW:
+            return "Weak"
+        if self.satiety < HUNGRY_BELOW:
+            return "Hungry"
+        return "Fed"
 
     @classmethod
     def new(cls, pos: Point) -> Player:

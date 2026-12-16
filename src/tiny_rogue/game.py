@@ -129,6 +129,37 @@ class Game:
             del self.items[self.player.pos]
             self.log(f"You pick up a {template.name}.")
 
+    def use_item(self, index: int) -> bool:
+        """Use the inventory item at ``index``. Returns True if a turn was spent."""
+        if self.over or not 0 <= index < len(self.player.inventory):
+            return False
+        key = self.player.inventory[index]
+        template = items.get(key)
+        handler = {items.POTION: self._drink}.get(template.kind)
+        if handler is None:
+            self.log(f"You can't figure out how to use the {template.name}.")
+            return False
+        if handler(template):
+            self.player.inventory.pop(index)
+        self.end_turn()
+        return True
+
+    def _drink(self, template: items.ItemTemplate) -> bool:
+        p = self.player
+        if template.key == "potion_heal":
+            gained = p.heal(template.value)
+            self.log(f"You drink the {template.name} and recover {gained} HP.")
+        elif template.key == "potion_might":
+            p.power += template.value
+            self.log("You feel stronger! (+1 power)")
+        elif template.key == "potion_vigor":
+            p.max_hp += template.value
+            p.hp += template.value
+            self.log(f"Vitality surges through you. (+{template.value} max HP)")
+        else:  # pragma: no cover - guarded by the template table
+            raise ValueError(f"unknown potion {template.key}")
+        return True
+
     def wait(self) -> bool:
         if self.over:
             return False

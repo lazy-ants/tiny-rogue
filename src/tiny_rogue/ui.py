@@ -14,6 +14,7 @@ from . import view
 from .game import Game
 from .highscores import HighScores, entry_from_game
 from .keys import Command, inventory_choice, is_cancel, parse_key
+from .look import look_around
 from .view import Draw
 
 QUIT_PROMPT = "Really quit? (y/n)"
@@ -75,6 +76,8 @@ class App:
                 g.auto_explore()
             case "inventory":
                 self._inventory()
+            case "look":
+                self._pause(view.look_frame(look_around(g)))
             case "help":
                 self._pause(view.help_frame())
 

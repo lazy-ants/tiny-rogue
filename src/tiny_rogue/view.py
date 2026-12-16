@@ -268,3 +268,12 @@ HELP_LINES = [
 
 def help_frame() -> list[Draw]:
     return _panel(list(HELP_LINES))
+
+
+def look_frame(lines: list[str]) -> list[Draw]:
+    body = [(text, "overlay") for text in lines] or [
+        ("You see nothing of interest.", "overlay_dim")
+    ]
+    return _panel(
+        [("You see:", "overlay_title"), *body, ("", "overlay"), ("Press any key.", "overlay_dim")]
+    )

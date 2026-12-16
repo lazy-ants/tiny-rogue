@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .fov import compute_fov
 from .geometry import DIRS_4, DIRS_8, Point, add
 from .tiles import Tile, is_transparent, is_walkable
 
@@ -21,6 +22,8 @@ class Level:
         self.rooms: list[Room] = []
         self.start: Point = (1, 1)
         self.stairs_down: Point | None = None
+        self.visible: set[Point] = set()
+        self.explored: set[Point] = set()
 
     def in_bounds(self, p: Point) -> bool:
         return 0 <= p[0] < self.width and 0 <= p[1] < self.height
@@ -61,3 +64,22 @@ class Level:
         return [
             (x, y) for y in range(self.height) for x in range(self.width) if self.walkable((x, y))
         ]
+
+    def update_fov(self, origin: Point, radius: int) -> None:
+        """Recompute what is in sight and remember it for the map."""
+        self.visible = compute_fov(self, origin, radius)
+        self.explored |= self.visible
+
+    def is_visible(self, p: Point) -> bool:
+        return p in self.visible
+
+    def is_explored(self, p: Point) -> bool:
+        return p in self.explored
+
+    def reveal_all(self) -> None:
+        """Mark every walkable tile and its surrounding walls as explored (magic mapping)."""
+        for p in self.floor_points():
+            self.explored.add(p)
+            for d in DIRS_8:
+                self.explored.add(add(p, d))
+        self.explored = {p for p in self.explored if self.in_bounds(p)}

@@ -15,6 +15,8 @@ from . import items
 from .entities import INVENTORY_SIZE
 from .game import Game
 from .geometry import Point
+from .highscores import ScoreEntry
+from .score import compute_score, score_breakdown
 from .tiles import Tile, glyph
 
 MIN_COLS = 80
@@ -204,3 +206,65 @@ def inventory_frame(game: Game) -> list[Draw]:
     )
     lines.append((f"Pack: {len(p.inventory)}/{INVENTORY_SIZE}", "overlay_dim"))
     return _panel(lines)
+
+
+def format_scores(entries: list[ScoreEntry]) -> str:
+    """Plain-text high score table (also used for ``--scores``)."""
+    if not entries:
+        return "No scores yet. Go and die gloriously."
+    rows = ["  #  score  depth  lvl  outcome                      date"]
+    for i, e in enumerate(entries, 1):
+        rows.append(f"{i:>3} {e.score:>6} {e.depth:>6} {e.level:>4}  {e.outcome:<27}  {e.day}")
+    return "\n".join(rows)
+
+
+def end_frame(game: Game, rank: int | None, table: list[ScoreEntry]) -> list[Draw]:
+    won = game.state == "won"
+    lines: list[tuple[str, str]] = [
+        ("*** VICTORY ***" if won else "*** YOU DIED ***", "title" if won else "hud_danger"),
+        (
+            "The dragon is slain and the dungeon is yours."
+            if won
+            else f"Killed by {game.killed_by or 'unknown causes'} on depth {game.depth}.",
+            "overlay",
+        ),
+        ("", "overlay"),
+    ]
+    for label, points in score_breakdown(game):
+        lines.append((f"{label:<24}{points:>8}", "overlay"))
+    lines.append((f"{'TOTAL':<24}{compute_score(game):>8}", "overlay_title"))
+    lines.append(("", "overlay"))
+    if rank is None:
+        lines.append(("Not good enough for the top ten this time.", "overlay_dim"))
+    else:
+        lines.append((f"New high score! You are number {rank} of the top ten.", "overlay_title"))
+    lines.append(("", "overlay"))
+    for i, e in enumerate(table[:3], 1):
+        mark = ">" if rank == i else " "
+        lines.append(
+            (f"{mark}{i}. {e.score:>6}  {e.outcome}", "overlay_title" if rank == i else "overlay")
+        )
+    lines.append(("", "overlay"))
+    lines.append(("Press any key.", "overlay_dim"))
+    return _panel(lines)
+
+
+HELP_LINES = [
+    ("Controls", "overlay_title"),
+    ("move        hjkl yubn, arrows or the numeric keypad (bump to attack)", "overlay"),
+    (".  s  5     wait a turn         r   rest until healed", "overlay"),
+    (">           take the stairs (or travel to them)", "overlay"),
+    ("x           auto-explore        ;   look at what is in sight", "overlay"),
+    ("i           inventory           q   quit (asks first)", "overlay"),
+    ("", "overlay"),
+    ("Symbols", "overlay_title"),
+    ("@ you   > stairs   ^ trap   $ gold   ! potion   ? scroll", "overlay"),
+    ("/ weapon   [ armor   % food   letters are monsters", "overlay"),
+    ("", "overlay"),
+    ("Keep an eye on hunger: eat rations before you starve.", "overlay_dim"),
+    ("Press any key to close.", "overlay_dim"),
+]
+
+
+def help_frame() -> list[Draw]:
+    return _panel(list(HELP_LINES))

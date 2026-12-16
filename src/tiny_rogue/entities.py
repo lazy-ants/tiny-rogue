@@ -65,3 +65,13 @@ class Player(Entity):
             power=PLAYER_BASE_POWER,
             defense=PLAYER_BASE_DEFENSE,
         )
+
+
+@dataclass(kw_only=True)
+class Monster(Entity):
+    key: str
+    behaviour: str
+    xp_value: int
+    speed: int = 1  # acts once every ``speed`` turns
+    attack_range: int = 1
+    alerted: bool = False

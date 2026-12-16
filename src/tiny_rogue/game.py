@@ -8,7 +8,7 @@ from . import ai, items
 from .combat import attack, roll_damage
 from .dungeon import generate_level
 from .entities import INVENTORY_SIZE, MAX_SATIETY, Monster, Player
-from .geometry import Point, add, manhattan
+from .geometry import Point, add, chebyshev, manhattan
 from .level import Level
 from .monsters import choose_template, create_monster
 from .pathing import distance_map
@@ -32,6 +32,7 @@ class Game:
         self.messages: list[str] = []
         self.monsters: list[Monster] = []
         self.items: dict[Point, str] = {}
+        self.traps: dict[Point, bool] = {}  # position -> revealed?
         self.level = generate_level(self.rng)
         self.player = Player.new(self.level.start)
         self._populate(self.level)
@@ -79,6 +80,16 @@ class Game:
             template = choose_template(self.depth, self.rng)
             self.monsters.append(create_monster(template.key, self.rng.choice(spots)))
         self._scatter_items(level)
+        self._set_traps(level)
+
+    def _set_traps(self, level: Level) -> None:
+        """Hide a few spike traps outside the arrival room."""
+        for _ in range(self.rng.randint(1, 2 + self.depth // 3)):
+            spots = [
+                p for p in self.free_floor(level) if p not in self.items and p not in self.traps
+            ]
+            if spots:
+                self.traps[self.rng.choice(spots)] = False
 
     def _place_boss(self, level: Level) -> None:
         """The last floor has no stairs: the dragon guards where they would have been."""
@@ -121,7 +132,7 @@ class Game:
         if not self.level.can_step(self.player.pos, target):
             return False
         self.player.pos = target
-        self._pick_up()
+        self._on_enter_tile()
         self.end_turn()
         return True
 
@@ -141,10 +152,33 @@ class Game:
     def _enter_new_floor(self) -> None:
         self.monsters.clear()
         self.items.clear()
+        self.traps.clear()
         self.level = generate_level(self.rng)
         self.player.pos = self.level.start
         self._populate(self.level)
         self._refresh_view()
+
+    def _on_enter_tile(self) -> None:
+        self._pick_up()
+        self._trigger_trap()
+
+    def trap_damage(self) -> int:
+        return 3 + self.depth // 2
+
+    def _trigger_trap(self) -> None:
+        pos = self.player.pos
+        if pos not in self.traps:
+            return
+        self.traps[pos] = True
+        lost = self.damage_player(self.trap_damage(), "a spike trap")
+        self.log(f"Spikes shoot up from the floor! You take {lost} damage.")
+
+    def _sense_traps(self) -> None:
+        """Adjacent traps are noticed with some luck, so careful walking pays off."""
+        for pos, revealed in self.traps.items():
+            if not revealed and chebyshev(pos, self.player.pos) == 1 and self.rng.random() < 0.35:
+                self.traps[pos] = True
+                self.log("You notice a trap nearby.")
 
     def _pick_up(self) -> None:
         key = self.items.get(self.player.pos)
@@ -234,11 +268,13 @@ class Game:
             if far:
                 self.player.pos = self.rng.choice(far)
                 self.log("The world lurches and you find yourself elsewhere.")
-                self._pick_up()
+                self._on_enter_tile()
             else:
                 self.log("Nothing happens.")
         elif template.key == "scroll_mapping":
             self.level.reveal_all()
+            for pos in self.traps:
+                self.traps[pos] = True
             self.log("A map of the floor etches itself into your mind.")
         elif template.key == "scroll_fire":
             burning = [m for m in self.monsters if self.level.is_visible(m.pos)]
@@ -270,6 +306,7 @@ class Game:
             if monster in self.monsters:
                 ai.act(self, monster)
         self._tick_hunger()
+        self._sense_traps()
         self.turn += 1
         self._check_player_death()
 

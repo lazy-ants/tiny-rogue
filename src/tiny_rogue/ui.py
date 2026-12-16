@@ -1,0 +1,138 @@
+"""Interactive layer: a thin controller between keys, the game engine and a ``Screen``.
+
+All drawing goes through the ``Screen`` protocol, so the whole interactive loop can be driven
+by a scripted fake in tests; only ``CursesScreen`` touches the terminal.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import curses
+from typing import Protocol
+
+from . import view
+from .game import Game
+from .highscores import HighScores, entry_from_game
+from .keys import Command, inventory_choice, is_cancel, parse_key
+from .view import Draw
+
+QUIT_PROMPT = "Really quit? (y/n)"
+
+
+class Screen(Protocol):
+    def size(self) -> tuple[int, int]:
+        """``(rows, cols)`` of the terminal."""
+
+    def show(self, draws: list[Draw]) -> None:
+        """Replace the whole screen with ``draws``."""
+
+    def key(self) -> int:
+        """Block until a key press and return its code."""
+
+
+class App:
+    def __init__(self, game: Game, screen: Screen, scores: HighScores | None = None) -> None:
+        self.game = game
+        self.screen = screen
+        self.scores = scores or HighScores()
+        self.overlay: list[Draw] = []
+
+    # -- rendering ---------------------------------------------------------------------------
+    def render(self, overlay: list[Draw] | None = None) -> None:
+        rows, cols = self.screen.size()
+        draws = view.build_frame(self.game, cols, rows)
+        if overlay and cols >= view.MIN_COLS and rows >= view.MIN_ROWS:
+            draws = [*draws, *overlay]
+        self.screen.show(draws)
+
+    # -- main loop ---------------------------------------------------------------------------
+    def run(self) -> bool:
+        """Play until the game ends or the player quits. Returns True if the game was finished."""
+        self.game.log("Welcome, adventurer. Slay the dragon on depth 8. Press ? for help.")
+        while not self.game.over:
+            self.render()
+            cmd = parse_key(self.screen.key())
+            if cmd is None:
+                continue
+            if cmd.kind == "quit" and self._confirm_quit():
+                return False
+            self.handle(cmd)
+        self._show_end()
+        return True
+
+    def handle(self, cmd: Command) -> None:
+        g = self.game
+        match cmd.kind:
+            case "move":
+                g.move_player(cmd.dx, cmd.dy)
+            case "wait":
+                g.wait()
+            case "rest":
+                g.rest()
+            case "descend":
+                g.go_down()
+            case "explore":
+                g.auto_explore()
+            case "inventory":
+                self._inventory()
+            case "help":
+                self._pause(view.help_frame())
+
+    # -- modal screens -----------------------------------------------------------------------
+    def _pause(self, overlay: list[Draw]) -> None:
+        self.render(overlay)
+        self.screen.key()
+
+    def _confirm_quit(self) -> bool:
+        self.game.log(QUIT_PROMPT)
+        self.render()
+        return self.screen.key() in (ord("y"), ord("Y"))
+
+    def _inventory(self) -> None:
+        self.render(view.inventory_frame(self.game))
+        key = self.screen.key()
+        if is_cancel(key):
+            return
+        slot = inventory_choice(key)
+        if slot is not None and not self.game.use_item(slot):
+            self.game.log("You can't use that.")
+
+    def _show_end(self) -> None:
+        try:
+            rank = self.scores.add(entry_from_game(self.game))
+            table = self.scores.load()
+        except OSError:
+            rank, table = None, []
+        self.render()
+        self._pause(view.end_frame(self.game, rank, table))
+
+
+class CursesScreen:
+    """``Screen`` backed by a curses window."""
+
+    def __init__(self, stdscr) -> None:
+        self.win = stdscr
+        self.win.keypad(True)
+        with contextlib.suppress(curses.error):
+            curses.curs_set(0)
+
+    def size(self) -> tuple[int, int]:
+        return self.win.getmaxyx()
+
+    def show(self, draws: list[Draw]) -> None:
+        self.win.erase()
+        rows, cols = self.win.getmaxyx()
+        for d in draws:
+            if d.y >= rows or d.x >= cols:
+                continue
+            # writing the bottom-right cell raises after drawing it, so the error is expected
+            with contextlib.suppress(curses.error):
+                self.win.addstr(d.y, d.x, d.text[: cols - d.x], curses.A_NORMAL)
+        self.win.refresh()
+
+    def key(self) -> int:
+        return self.win.getch()
+
+
+def play(game: Game, scores: HighScores | None = None) -> bool:
+    return curses.wrapper(lambda stdscr: App(game, CursesScreen(stdscr), scores).run())

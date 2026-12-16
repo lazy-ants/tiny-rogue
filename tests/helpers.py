@@ -21,6 +21,7 @@ def arena_game(seed: int = 1, width: int = 40, height: int = 15) -> Game:
     level.set(level.stairs_down, Tile.STAIRS_DOWN)
     g.level = level
     g.monsters.clear()
+    g.items.clear()
     g.player.pos = level.start
     g._refresh_view()
     return g

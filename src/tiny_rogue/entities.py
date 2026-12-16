@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .geometry import Point
 
 PLAYER_START_HP = 30
 PLAYER_BASE_POWER = 4
 PLAYER_BASE_DEFENSE = 0
+INVENTORY_SIZE = 12
 
 
 @dataclass(kw_only=True)
@@ -53,6 +54,7 @@ class Player(Entity):
     xp: int = 0
     gold: int = 0
     kills: int = 0
+    inventory: list[str] = field(default_factory=list)
 
     @classmethod
     def new(cls, pos: Point) -> Player:

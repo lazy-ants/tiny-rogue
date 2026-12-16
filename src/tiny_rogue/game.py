@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import random
 
-from . import ai
+from . import ai, items
 from .combat import attack, roll_damage
 from .dungeon import generate_level
-from .entities import Monster, Player
+from .entities import INVENTORY_SIZE, Monster, Player
 from .geometry import Point, add
 from .level import Level
 from .monsters import choose_template, create_monster
@@ -31,6 +31,7 @@ class Game:
         self.messages: list[str] = []
         self.level = generate_level(self.rng)
         self.monsters: list[Monster] = []
+        self.items: dict[Point, str] = {}
         self.player = Player.new(self.level.start)
         self._populate(self.level)
         self._refresh_view()
@@ -74,6 +75,22 @@ class Game:
                 break
             template = choose_template(self.depth, self.rng)
             self.monsters.append(create_monster(template.key, self.rng.choice(spots)))
+        self._scatter_items(level)
+
+    def _scatter_items(self, level: Level) -> None:
+        """Loot on the floor: a few items, some gold, and usually a bite to eat."""
+        for _ in range(3 + self.rng.randint(0, 2)):
+            spots = [
+                p for p in self.free_floor(level, avoid_start_room=False) if p not in self.items
+            ]
+            if spots:
+                self.items[self.rng.choice(spots)] = items.choose_item(self.depth, self.rng).key
+        for key, chance in (("gold", 0.8), ("ration", 0.7)):
+            spots = [
+                p for p in self.free_floor(level, avoid_start_room=False) if p not in self.items
+            ]
+            if spots and self.rng.random() < chance:
+                self.items[self.rng.choice(spots)] = key
 
     # -- actions -----------------------------------------------------------------------------
     def move_player(self, dx: int, dy: int) -> bool:
@@ -91,8 +108,26 @@ class Game:
         if not self.level.can_step(self.player.pos, target):
             return False
         self.player.pos = target
+        self._pick_up()
         self.end_turn()
         return True
+
+    def _pick_up(self) -> None:
+        key = self.items.get(self.player.pos)
+        if key is None:
+            return
+        template = items.get(key)
+        if key == "gold":
+            amount = items.gold_amount(self.depth, self.rng)
+            self.player.gold += amount
+            del self.items[self.player.pos]
+            self.log(f"You pick up {amount} gold.")
+        elif len(self.player.inventory) >= INVENTORY_SIZE:
+            self.log(f"Your pack is full; you leave the {template.name}.")
+        else:
+            self.player.inventory.append(key)
+            del self.items[self.player.pos]
+            self.log(f"You pick up a {template.name}.")
 
     def wait(self) -> bool:
         if self.over:

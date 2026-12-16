@@ -9,9 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import autoplay, items
+from .entities import INVENTORY_SIZE
 from .game import Game
 from .geometry import Point, chebyshev
 
+GEAR = (items.WEAPON, items.ARMOR)  # whatever is left in the pack after equipping is spare
 HEAL_BELOW = 0.4
 REST_BELOW = 0.6
 
@@ -62,6 +64,10 @@ class Bot:
             )
             if best and items.get(best).value > current:
                 return game.use_item(inv.index(best))
+        if len(inv) >= INVENTORY_SIZE - 2:
+            junk = next((i for i, k in enumerate(inv) if items.get(k).kind in GEAR), None)
+            if junk is not None and p.pos not in game.items:
+                return game.drop_item(junk)
         return False
 
     def _fight(self, game: Game, enemies) -> bool:

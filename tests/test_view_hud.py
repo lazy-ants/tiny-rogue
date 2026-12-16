@@ -101,3 +101,7 @@ def test_small_terminals_get_a_resize_hint_instead_of_a_broken_frame():
     g = arena_game()
     frame = build_frame(g, 60, 20)
     assert len(frame) == 1 and "too small" in frame[0].text and "80x24" in frame[0].text
+
+
+def test_key_hints_fit_in_one_terminal_row():
+    assert len(HINTS) <= MIN_COLS - 1

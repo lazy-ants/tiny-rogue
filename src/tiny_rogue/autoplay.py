@@ -47,7 +47,11 @@ def path_to(game: Game, target: Point) -> list[Point] | None:
 
 
 def loot_path(game: Game) -> list[Point] | None:
-    spots = {pos for pos in game.items if game.level.is_explored(pos)}
+    spots = {
+        pos
+        for pos in game.items
+        if game.level.is_explored(pos) and pos not in game.declined and pos != game.player.pos
+    }
     return path_to_nearest(game, lambda q: q in spots) if spots else None
 
 

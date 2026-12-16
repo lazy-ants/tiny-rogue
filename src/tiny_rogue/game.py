@@ -34,6 +34,7 @@ class Game:
         self.monsters: list[Monster] = []
         self.items: dict[Point, str] = {}
         self.traps: dict[Point, bool] = {}  # position -> revealed?
+        self.declined: set[Point] = set()  # items left behind on purpose; auto-explore skips them
         self.level = generate_level(self.rng)
         self.player = Player.new(self.level.start)
         self._populate(self.level)
@@ -154,6 +155,7 @@ class Game:
         self.monsters.clear()
         self.items.clear()
         self.traps.clear()
+        self.declined.clear()
         self.level = generate_level(self.rng)
         self.player.pos = self.level.start
         self._populate(self.level)
@@ -192,6 +194,7 @@ class Game:
             del self.items[self.player.pos]
             self.log(f"You pick up {amount} gold.")
         elif len(self.player.inventory) >= INVENTORY_SIZE:
+            self.declined.add(self.player.pos)
             self.log(f"Your pack is full; you leave the {template.name}.")
         else:
             self.player.inventory.append(key)
@@ -242,6 +245,20 @@ class Game:
             f"You eat the {template.name}. "
             + ("You feel full." if p.satiety == MAX_SATIETY else "Tasty.")
         )
+        return True
+
+    def drop_item(self, index: int) -> bool:
+        """Drop the inventory item at ``index`` on the floor. Returns True if a turn was spent."""
+        if self.over or not 0 <= index < len(self.player.inventory):
+            return False
+        if self.player.pos in self.items:
+            self.log("There is no room to drop that here.")
+            return False
+        key = self.player.inventory.pop(index)
+        self.items[self.player.pos] = key
+        self.declined.add(self.player.pos)
+        self.log(f"You drop the {items.get(key).name}.")
+        self.end_turn()
         return True
 
     def _equip(self, template: items.ItemTemplate, index: int) -> bool:

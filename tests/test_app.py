@@ -92,7 +92,7 @@ def test_inventory_escape_and_bad_letters(tmp_path):
 def test_using_an_empty_slot_reports_it(tmp_path):
     app, _ = make("ic", tmp_path)
     play_until_out_of_keys(app)
-    assert "You can't use that." in app.game.messages
+    assert "You have nothing in that slot." in app.game.messages
 
 
 def test_death_records_the_score_and_shows_the_end_screen(tmp_path):

@@ -13,7 +13,8 @@ CTRL_L = 12
 
 @dataclass(frozen=True)
 class Command:
-    kind: str  # move | wait | rest | descend | inventory | explore | look | help | quit | redraw
+    # move | wait | rest | descend | inventory | drop | explore | look | help | quit | redraw
+    kind: str
     dx: int = 0
     dy: int = 0
 
@@ -60,6 +61,7 @@ _SIMPLE: dict[str, str] = {
     "r": "rest",
     ">": "descend",
     "i": "inventory",
+    "d": "drop",
     "x": "explore",
     ";": "look",
     "?": "help",

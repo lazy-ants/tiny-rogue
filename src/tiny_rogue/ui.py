@@ -73,6 +73,8 @@ class App:
                 g.rest()
             case "descend":
                 g.go_down()
+            case "drop":
+                self._inventory(dropping=True)
             case "explore":
                 g.auto_explore()
             case "inventory":
@@ -92,14 +94,17 @@ class App:
         self.render()
         return self.screen.key() in (ord("y"), ord("Y"))
 
-    def _inventory(self) -> None:
-        self.render(view.inventory_frame(self.game))
+    def _inventory(self, dropping: bool = False) -> None:
+        self.render(view.inventory_frame(self.game, dropping))
         key = self.screen.key()
         if is_cancel(key):
             return
         slot = inventory_choice(key)
-        if slot is not None and not self.game.use_item(slot):
-            self.game.log("You can't use that.")
+        if slot is None:
+            return
+        act = self.game.drop_item if dropping else self.game.use_item
+        if not act(slot) and slot >= len(self.game.player.inventory):
+            self.game.log("You have nothing in that slot.")
 
     def _show_end(self) -> None:
         try:

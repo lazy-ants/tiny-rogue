@@ -26,7 +26,7 @@ MAP_COLS = 60
 SIDEBAR_X = MAP_COLS + 1
 SIDEBAR_WIDTH = MIN_COLS - SIDEBAR_X
 LOG_LINES = 3
-HINTS = "move: hjklyubn/arrows  .wait r:rest >:stairs i:pack x:explore ;:look ?:help q:quit"
+HINTS = "move:hjklyubn .wait r:rest >:stairs i:pack d:drop x:auto ;:look ?:help q:quit"
 
 
 @dataclass(frozen=True)
@@ -185,11 +185,14 @@ def _panel(lines: list[tuple[str, str]], height: int | None = None) -> list[Draw
     return draws
 
 
-def inventory_frame(game: Game) -> list[Draw]:
+def inventory_frame(game: Game, dropping: bool = False) -> list[Draw]:
     p = game.player
-    lines: list[tuple[str, str]] = [
-        ("Inventory  (letter: use / equip,  Esc: close)", "overlay_title")
-    ]
+    title = (
+        "Drop which item?  (letter: drop,  Esc: cancel)"
+        if dropping
+        else "Inventory  (letter: use / equip,  Esc: close)"
+    )
+    lines: list[tuple[str, str]] = [(title, "overlay_title")]
     if not p.inventory:
         lines.append(("Your pack is empty.", "overlay_dim"))
     for i, key in enumerate(p.inventory):
@@ -255,7 +258,8 @@ HELP_LINES = [
     (".  s  5     wait a turn         r   rest until healed", "overlay"),
     (">           take the stairs (or travel to them)", "overlay"),
     ("x           auto-explore        ;   look at what is in sight", "overlay"),
-    ("i           inventory           q   quit (asks first)", "overlay"),
+    ("i           inventory           d   drop an item", "overlay"),
+    ("q           quit (asks first)", "overlay"),
     ("", "overlay"),
     ("Symbols", "overlay_title"),
     ("@ you   > stairs   ^ trap   $ gold   ! potion   ? scroll", "overlay"),

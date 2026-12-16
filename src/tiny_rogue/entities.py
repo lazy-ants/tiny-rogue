@@ -75,3 +75,4 @@ class Monster(Entity):
     speed: int = 1  # acts once every ``speed`` turns
     attack_range: int = 1
     alerted: bool = False
+    fleeing: bool = False

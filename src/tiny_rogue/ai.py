@@ -90,8 +90,47 @@ def ranged(game: Game, monster: Monster) -> None:
         step_toward_player(game, monster)
 
 
+FLEE_BELOW = 0.4  # start fleeing under this fraction of max HP
+RETURN_ABOVE = 0.7  # come back once healed past this fraction
+
+
+def step_away_from_player(game: Game, monster: Monster) -> bool:
+    """Move to the neighbouring tile that is farthest from the player (must gain distance)."""
+    dmap = game.distance_to_player()
+    far = 99
+    here = dmap.get(monster.pos, far)
+    occupied = game.occupied() | {game.player.pos}
+    best, best_dist = None, here
+    for nxt in game.level.neighbours8(monster.pos):
+        d = dmap.get(nxt, far)
+        if nxt not in occupied and d > best_dist:
+            best, best_dist = nxt, d
+    if best is None:
+        return False
+    monster.pos = best
+    return True
+
+
+def coward(game: Game, monster: Monster) -> None:
+    """Imps fight until hurt, run away to recover, then return; cornered imps bite back."""
+    if monster.fleeing and monster.hp >= RETURN_ABOVE * monster.max_hp:
+        monster.fleeing = False
+    elif not monster.fleeing and monster.hp < FLEE_BELOW * monster.max_hp:
+        monster.fleeing = True
+        if game.level.is_visible(monster.pos):
+            game.log(f"The {monster.name} shrieks and flees!")
+    if not monster.fleeing:
+        chase(game, monster)
+        return
+    if game.turn % 2 == 0:
+        monster.heal(1)
+    if not step_away_from_player(game, monster) and adjacent_to_player(game, monster):
+        game.monster_attacks(monster)
+
+
 BEHAVIOURS: dict[str, Callable[[Game, Monster], None]] = {
     "chase": chase,
     "erratic": erratic,
     "ranged": ranged,
+    "coward": coward,
 }

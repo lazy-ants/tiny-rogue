@@ -4,6 +4,11 @@ A small terminal roguelike in pure Python (standard library only, no dependencie
 procedurally generated floors, manage your hunger and your pack, and slay the dragon that guards
 the bottom of the dungeon. A run takes 10–20 minutes. Dying is part of the plan.
 
+<p align="center">
+  <img src="docs/screenshot-dungeon.svg" alt="Depth 4 with field of view, sidebar and message log" width="48%">
+  <img src="docs/screenshot-pack.svg" alt="The pack screen overlay" width="48%">
+</p>
+
 ```
                                                              TINY ROGUE
                                                              Depth 1/8

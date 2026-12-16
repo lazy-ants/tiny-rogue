@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 
+from .combat import attack
 from .dungeon import generate_level
 from .entities import Monster, Player
 from .geometry import Point, add
@@ -22,6 +23,7 @@ class Game:
         self.depth = 1
         self.turn = 0
         self.state = "playing"  # "playing" | "dead" | "won"
+        self.killed_by: str | None = None
         self.messages: list[str] = []
         self.level = generate_level(self.rng)
         self.monsters: list[Monster] = []
@@ -77,6 +79,11 @@ class Game:
         if (dx, dy) == (0, 0) or max(abs(dx), abs(dy)) > 1:
             raise ValueError(f"not a single step: {(dx, dy)}")
         target = add(self.player.pos, (dx, dy))
+        monster = self.monster_at(target)
+        if monster is not None:
+            self._player_attacks(monster)
+            self.end_turn()
+            return True
         if not self.level.can_step(self.player.pos, target):
             return False
         self.player.pos = target
@@ -91,4 +98,32 @@ class Game:
 
     def end_turn(self) -> None:
         self.turn += 1
+        self._check_player_death()
         self._refresh_view()
+
+    # -- combat ------------------------------------------------------------------------------
+    def _player_attacks(self, monster: Monster) -> None:
+        result = attack(self.player, monster, self.rng)
+        monster.alerted = True
+        if result.killed:
+            self.log(f"You {'brutally ' if result.crit else ''}kill the {monster.name}!")
+            self._kill_monster(monster)
+        else:
+            verb = "critically hit" if result.crit else "hit"
+            self.log(f"You {verb} the {monster.name} for {result.damage}.")
+
+    def _kill_monster(self, monster: Monster) -> None:
+        self.monsters.remove(monster)
+        self.player.kills += 1
+
+    def damage_player(self, amount: int, source: str) -> int:
+        """Hurt the player; the first source to bring HP to zero is recorded as the killer."""
+        lost = self.player.take_damage(amount)
+        if not self.player.alive and self.killed_by is None:
+            self.killed_by = source
+        return lost
+
+    def _check_player_death(self) -> None:
+        if not self.player.alive and self.state == "playing":
+            self.state = "dead"
+            self.log(f"You die, killed by {self.killed_by or 'unknown causes'}...")

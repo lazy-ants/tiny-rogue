@@ -14,6 +14,11 @@ INVENTORY_SIZE = 12
 MAX_SATIETY = 1000
 HUNGRY_BELOW = 300
 WEAK_BELOW = 100
+LEVEL_HP_GAIN = 5
+
+
+def xp_needed(level: int) -> int:
+    return 8 + 12 * level
 
 
 @dataclass(kw_only=True)
@@ -70,6 +75,27 @@ class Player(Entity):
     @property
     def armor_value(self) -> int:
         return self.defense + (items.get(self.armor).value if self.armor else 0)
+
+    @property
+    def xp_to_next(self) -> int:
+        """Total XP needed to leave the current level."""
+        return xp_needed(self.level)
+
+    def gain_xp(self, amount: int) -> list[int]:
+        """Add XP and level up as often as it allows. Returns the levels reached."""
+        self.xp += amount
+        reached = []
+        while self.xp >= xp_needed(self.level):
+            self.xp -= xp_needed(self.level)
+            self.level += 1
+            self.max_hp += LEVEL_HP_GAIN
+            self.hp += LEVEL_HP_GAIN
+            if self.level % 2 == 0:
+                self.power += 1
+            if self.level % 3 == 0:
+                self.defense += 1
+            reached.append(self.level)
+        return reached
 
     @property
     def hunger(self) -> str:

@@ -322,6 +322,8 @@ class Game:
     def _kill_monster(self, monster: Monster) -> None:
         self.monsters.remove(monster)
         self.player.kills += 1
+        for level in self.player.gain_xp(monster.xp_value):
+            self.log(f"Welcome to level {level}! You feel tougher.")
         if monster.behaviour == "boss":
             self.state = "won"
             self.log(f"The {monster.name} falls! You have conquered the dungeon!")

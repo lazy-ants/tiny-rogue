@@ -19,6 +19,8 @@ class Level:
         self.height = height
         self._tiles: list[list[Tile]] = [[Tile.WALL] * width for _ in range(height)]
         self.rooms: list[Room] = []
+        self.start: Point = (1, 1)
+        self.stairs_down: Point | None = None
 
     def in_bounds(self, p: Point) -> bool:
         return 0 <= p[0] < self.width and 0 <= p[1] < self.height

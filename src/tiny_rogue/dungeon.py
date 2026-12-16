@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 
+from .geometry import manhattan
 from .level import Level
 from .room import Room
 from .tiles import Tile
@@ -70,4 +71,18 @@ def generate_level(
         a, b = rng.sample(level.rooms, 2) if len(level.rooms) >= 2 else (None, None)
         if a is not None and b is not None:
             connect_rooms(level, a, b, rng.random() < 0.5)
+    place_stairs(level)
     return level
+
+
+def place_stairs(level: Level) -> None:
+    """Start in the first room and put the way down in the room farthest from it."""
+    first = level.rooms[0]
+    level.start = first.center
+    farthest = max(level.rooms[1:], key=lambda r: manhattan(r.center, first.center), default=first)
+    if farthest is first:  # degenerate single-room level
+        farthest_point = max(level.floor_points(), key=lambda p: manhattan(p, level.start))
+    else:
+        farthest_point = farthest.center
+    level.stairs_down = farthest_point
+    level.set(farthest_point, Tile.STAIRS_DOWN)

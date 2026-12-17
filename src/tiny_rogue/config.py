@@ -18,6 +18,7 @@ class Options:
     daily: bool = False
     simulate: int | None = None
     scores: bool = False
+    json: bool = False
 
 
 def daily_seed(day: date) -> int:
@@ -57,6 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="run N headless bot games (seeds start at --seed, default 1) and print statistics",
     )
     p.add_argument("--scores", action="store_true", help="show the high score table and exit")
+    p.add_argument("--json", action="store_true", help="print --scores or --simulate as JSON")
     return p
 
 
@@ -64,4 +66,8 @@ def parse_args(argv: Sequence[str] | None = None) -> Options:
     ns = build_parser().parse_args(argv)
     if ns.simulate and ns.daily:
         build_parser().error("--simulate cannot be combined with --daily")
-    return Options(seed=ns.seed, daily=ns.daily, simulate=ns.simulate, scores=ns.scores)
+    if ns.json and not (ns.simulate or ns.scores):
+        build_parser().error("--json needs --scores or --simulate")
+    return Options(
+        seed=ns.seed, daily=ns.daily, simulate=ns.simulate, scores=ns.scores, json=ns.json
+    )

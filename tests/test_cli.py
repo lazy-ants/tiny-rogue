@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from tiny_rogue import cli
@@ -27,3 +29,40 @@ def test_refuses_to_start_without_a_terminal(capsys):
 def test_bad_flags_exit_with_usage():
     with pytest.raises(SystemExit):
         cli.main(["--nonsense"])
+
+
+def test_scores_as_json(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("TINY_ROGUE_SCORES", str(tmp_path / "s.json"))
+    cli.main(["--scores", "--json"])
+    assert json.loads(capsys.readouterr().out) == []
+    HighScores().add(ScoreEntry(777, 5, 4, "Victory!", 1, "2026-01-01"))
+    cli.main(["--scores", "--json"])
+    assert json.loads(capsys.readouterr().out) == [
+        {
+            "score": 777,
+            "depth": 5,
+            "level": 4,
+            "outcome": "Victory!",
+            "seed": 1,
+            "day": "2026-01-01",
+        }
+    ]
+
+
+def test_simulate_as_json_is_consistent_and_reproducible(capsys):
+    argv = ["--simulate", "3", "--seed", "5", "--json"]
+    assert cli.main(argv) == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["games"] == 3 and first["first_seed"] == 5
+    assert first["wins"] + first["deaths"] + first["timeouts"] == 3
+    assert sum(first["games_by_depth"].values()) == 3
+    assert sum(first["killers"].values()) == first["deaths"]
+    cli.main(argv)
+    assert json.loads(capsys.readouterr().out) == first
+
+
+def test_json_alone_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--json"])
+    assert exc.value.code == 2
+    assert "--json needs" in capsys.readouterr().err

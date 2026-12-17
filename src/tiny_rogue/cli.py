@@ -2,29 +2,36 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from collections.abc import Sequence
+from dataclasses import asdict
 
 from . import ui
 from .config import Options, parse_args, resolve_seed
 from .game import Game
 from .highscores import HighScores
-from .simulate import format_stats, simulate
+from .simulate import format_stats, simulate, stats_dict
 from .view import format_scores
 
 
 def _run_simulation(options: Options) -> int:
     first = options.seed if options.seed is not None else 1
     jobs = min(os.cpu_count() or 1, options.simulate or 1)
-    print(format_stats(simulate(options.simulate or 1, first_seed=first, jobs=jobs)))
+    stats = simulate(options.simulate or 1, first_seed=first, jobs=jobs)
+    print(json.dumps(stats_dict(stats, first), indent=2) if options.json else format_stats(stats))
     return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     options = parse_args(argv)
     if options.scores:
-        print(format_scores(HighScores().load()))
+        entries = HighScores().load()
+        if options.json:
+            print(json.dumps([asdict(e) for e in entries], indent=2))
+        else:
+            print(format_scores(entries))
         return 0
     if options.simulate:
         return _run_simulation(options)

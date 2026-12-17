@@ -55,6 +55,7 @@ tiny-rogue               # a fresh random dungeon
 tiny-rogue --seed 42     # a specific, reproducible dungeon
 tiny-rogue --daily       # today's dungeon, the same for everyone
 tiny-rogue --scores      # the top-ten table
+tiny-rogue --scores --json   # the same as JSON (also works with --simulate)
 ```
 
 Without installing: `PYTHONPATH=src python -m tiny_rogue`.

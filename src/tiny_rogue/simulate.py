@@ -52,6 +52,23 @@ class SimStats:
         return self.total_score / self.games if self.games else 0.0
 
 
+def stats_dict(stats: SimStats, first_seed: int) -> dict[str, object]:
+    """The same numbers as ``format_stats``, unrounded, for scripts."""
+    return {
+        "games": stats.games,
+        "first_seed": first_seed,
+        "wins": stats.wins,
+        "deaths": stats.deaths,
+        "timeouts": stats.timeouts,
+        "win_rate": stats.win_rate,
+        "avg_depth": stats.avg_depth,
+        "avg_turns": stats.avg_turns,
+        "avg_score": stats.avg_score,
+        "games_by_depth": {str(d): n for d, n in sorted(stats.depth_histogram.items())},
+        "killers": dict(sorted(stats.killers.items(), key=lambda kv: (-kv[1], kv[0]))),
+    }
+
+
 def simulate(
     games: int,
     first_seed: int = 1,

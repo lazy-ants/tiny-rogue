@@ -1,6 +1,8 @@
 import json
 from datetime import date
 
+import pytest
+
 from helpers import arena_game
 from tiny_rogue.highscores import MAX_ENTRIES, HighScores, ScoreEntry, default_path, entry_from_game
 
@@ -86,3 +88,38 @@ def test_rows_with_wrong_types_are_skipped_and_do_not_break_adding(tmp_path):
     assert [e.score for e in table.load()] == [5]
     assert table.add(ScoreEntry(7, 2, 2, "Victory!", 2, "2026-01-02")) == 1
     assert [e.score for e in table.load()] == [7, 5]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"{not json", b"{}", b"\xff\xfe", b'[{"score": "9"}]'],
+)
+def test_a_damaged_table_is_set_aside_before_writing(tmp_path, content):
+    path = tmp_path / "s.json"
+    path.write_bytes(content)
+    table = HighScores(path)
+    assert table.load() == []
+    assert path.read_bytes() == content  # reading changes nothing
+
+    assert table.add(entry(7)) == 1
+    assert (tmp_path / "s.json.corrupt").read_bytes() == content
+    assert [e.score for e in table.load()] == [7]
+
+    path.write_bytes(content)
+    table.add(entry(8))
+    assert (tmp_path / "s.json.corrupt.1").read_bytes() == content
+
+
+def test_a_healthy_table_is_not_backed_up(tmp_path):
+    table = HighScores(tmp_path / "s.json")
+    table.add(entry(1))
+    table.add(entry(2))
+    assert [p.name for p in tmp_path.iterdir()] == ["s.json"]
+
+
+def test_an_unreadable_table_is_not_replaced(tmp_path):
+    path = tmp_path / "s.json"
+    path.mkdir()  # reading a directory raises OSError on every platform
+    with pytest.raises(OSError):
+        HighScores(path).add(entry(1))
+    assert path.is_dir()

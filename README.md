@@ -97,6 +97,7 @@ happens that deserves your attention (a pickup, a trap, hunger).
   even levels and +1 defense every third level.
 - **Scoring**: depth, kills, level and gold, plus a big bonus for winning. Top ten is saved to
   `~/.local/share/tiny-rogue/scores.json` (override with `TINY_ROGUE_SCORES`).
+  A damaged table is kept as `scores.json.corrupt` when the next score is saved.
 
 Everything is deterministic for a given seed and the same sequence of keys, so a bad death can be
 replayed and a good run can be shared.

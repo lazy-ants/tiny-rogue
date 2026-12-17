@@ -58,21 +58,47 @@ class HighScores:
         """Entries best first. A missing or damaged file simply means an empty table,
         and single rows with wrong types are skipped."""
         try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-            entries = [ScoreEntry(**row) for row in raw]
-        except (OSError, ValueError, TypeError):
+            entries, _ = self._read()
+        except OSError:
             return []
-        valid = [e for e in entries if _is_valid(e)]
-        return sorted(valid, key=lambda e: e.score, reverse=True)[:MAX_ENTRIES]
+        return sorted(entries, key=lambda e: e.score, reverse=True)[:MAX_ENTRIES]
+
+    def _read(self) -> tuple[list[ScoreEntry], bool]:
+        """The usable rows, and whether anything in the file could not be used.
+        Raises ``OSError`` when the file exists but cannot be read."""
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            if not isinstance(raw, list):
+                raise TypeError("the table is not a list")
+            rows = [ScoreEntry(**row) for row in raw]
+        except FileNotFoundError:
+            return [], False
+        except (ValueError, TypeError):
+            return [], True
+        valid = [e for e in rows if _is_valid(e)]
+        return valid, len(valid) < len(rows)
+
+    def _set_aside(self) -> None:
+        """Rename a damaged file so writing cannot destroy it. Earlier backups are kept."""
+        backup = self.path.with_name(f"{self.path.name}.corrupt")
+        number = 0
+        while backup.exists():
+            number += 1
+            backup = self.path.with_name(f"{self.path.name}.corrupt.{number}")
+        os.replace(self.path, backup)
 
     def add(self, entry: ScoreEntry) -> int | None:
-        """Insert an entry. Returns its 1-based rank, or ``None`` if it did not make the table."""
-        entries = self.load()
+        """Insert an entry. Returns its 1-based rank, or ``None`` if it did not make the table.
+        A damaged file is set aside first; an unreadable one raises instead of being replaced."""
+        entries, damaged = self._read()
+        entries.sort(key=lambda e: e.score, reverse=True)
         entries.append(entry)
         entries.sort(key=lambda e: e.score, reverse=True)  # stable: older entry wins ties
         entries = entries[:MAX_ENTRIES]
         if entry not in entries:
             return None
+        if damaged:
+            self._set_aside()
         self._write(entries)
         return entries.index(entry) + 1
 

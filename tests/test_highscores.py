@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from helpers import arena_game
@@ -68,3 +69,20 @@ def test_entry_from_game_describes_death_and_victory():
     assert e.outcome == "Killed by a goblin" and e.day == "2026-05-01" and e.seed == g.seed
     g.state = "won"
     assert entry_from_game(g).outcome == "Victory!"
+
+
+def test_rows_with_wrong_types_are_skipped_and_do_not_break_adding(tmp_path):
+    path = tmp_path / "s.json"
+    good = {"score": 5, "depth": 1, "level": 1, "outcome": "x", "seed": 1, "day": "2026-01-01"}
+    bad = [
+        {**good, "score": "9"},
+        {**good, "depth": None},
+        {**good, "day": 3},
+        {**good, "seed": True},
+    ]
+    path.write_text(json.dumps([good, *bad]), encoding="utf-8")
+
+    table = HighScores(path)
+    assert [e.score for e in table.load()] == [5]
+    assert table.add(ScoreEntry(7, 2, 2, "Victory!", 2, "2026-01-02")) == 1
+    assert [e.score for e in table.load()] == [7, 5]

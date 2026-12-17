@@ -44,18 +44,26 @@ def entry_from_game(game, today: date | None = None) -> ScoreEntry:
     )
 
 
+def _is_valid(e: ScoreEntry) -> bool:
+    """The file is user-editable: a wrong type would crash sorting or formatting later."""
+    numbers = (e.score, e.depth, e.level, e.seed)
+    return all(type(n) is int for n in numbers) and all(type(t) is str for t in (e.outcome, e.day))
+
+
 class HighScores:
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or default_path()
 
     def load(self) -> list[ScoreEntry]:
-        """Entries best first. A missing or damaged file simply means an empty table."""
+        """Entries best first. A missing or damaged file simply means an empty table,
+        and single rows with wrong types are skipped."""
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             entries = [ScoreEntry(**row) for row in raw]
         except (OSError, ValueError, TypeError):
             return []
-        return sorted(entries, key=lambda e: e.score, reverse=True)[:MAX_ENTRIES]
+        valid = [e for e in entries if _is_valid(e)]
+        return sorted(valid, key=lambda e: e.score, reverse=True)[:MAX_ENTRIES]
 
     def add(self, entry: ScoreEntry) -> int | None:
         """Insert an entry. Returns its 1-based rank, or ``None`` if it did not make the table."""

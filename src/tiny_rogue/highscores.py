@@ -56,7 +56,8 @@ class HighScores:
 
     def load(self) -> list[ScoreEntry]:
         """Entries best first. A missing or damaged file simply means an empty table,
-        and single rows with wrong types are skipped."""
+        and single rows that are not complete entries (wrong types, missing or
+        unknown fields) are skipped."""
         try:
             entries, _ = self._read()
         except OSError:
@@ -70,13 +71,19 @@ class HighScores:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             if not isinstance(raw, list):
                 raise TypeError("the table is not a list")
-            rows = [ScoreEntry(**row) for row in raw]
         except FileNotFoundError:
             return [], False
         except (ValueError, TypeError):
             return [], True
-        valid = [e for e in rows if _is_valid(e)]
-        return valid, len(valid) < len(rows)
+        valid = []
+        for row in raw:
+            try:
+                entry = ScoreEntry(**row)
+            except TypeError:  # not an object, or fields missing or unknown
+                continue
+            if _is_valid(entry):
+                valid.append(entry)
+        return valid, len(valid) < len(raw)
 
     def _set_aside(self) -> None:
         """Rename a damaged file so writing cannot destroy it. Earlier backups are kept."""

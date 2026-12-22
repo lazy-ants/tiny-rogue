@@ -90,6 +90,22 @@ def test_rows_with_wrong_types_are_skipped_and_do_not_break_adding(tmp_path):
     assert [e.score for e in table.load()] == [7, 5]
 
 
+def test_one_incomplete_row_does_not_discard_the_good_ones(tmp_path):
+    path = tmp_path / "s.json"
+    good = {"score": 5, "depth": 1, "level": 1, "outcome": "x", "seed": 1, "day": "2026-01-01"}
+    missing = {k: v for k, v in good.items() if k != "seed"}
+    path.write_text(
+        json.dumps([good, missing, {**good, "extra": 1}, 7, "row", None]), encoding="utf-8"
+    )
+
+    table = HighScores(path)
+    assert [e.score for e in table.load()] == [5]
+    assert table.add(ScoreEntry(7, 2, 2, "Victory!", 2, "2026-01-02")) == 1
+    assert [e.score for e in table.load()] == [7, 5]
+    # the file held rows that could not be used, so the original is kept aside
+    assert (tmp_path / "s.json.corrupt").exists()
+
+
 @pytest.mark.parametrize(
     "content",
     [b"{not json", b"{}", b"\xff\xfe", b'[{"score": "9"}]'],

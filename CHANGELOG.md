@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.2.0
+
+### Added
+- `--json` for `--scores` and `--simulate`, for scripts and other tools.
+
+### Fixed
+- A high score table with rows of the wrong type no longer crashes the game; those rows are skipped.
+- A damaged high score table is kept as it is instead of being overwritten.
+- An incomplete row skips only itself and no longer discards the whole table.
+
+## 0.1.0
+
+First release.

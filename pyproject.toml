@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tiny-rogue"
-version = "0.1.0"
+version = "0.2.0"
 description = "A tiny terminal roguelike: procedural dungeons, shadowcast FOV, hunger and a dragon at the bottom"
 readme = "README.md"
 requires-python = ">=3.10"

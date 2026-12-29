@@ -319,7 +319,7 @@ class Game:
     def end_turn(self) -> None:
         self._refresh_view()
         for monster in list(self.monsters):
-            if self.over:
+            if self.over or not self.player.alive:
                 break
             if monster in self.monsters:
                 ai.act(self, monster)

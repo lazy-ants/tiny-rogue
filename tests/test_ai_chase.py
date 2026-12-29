@@ -91,3 +91,13 @@ def test_a_killing_blow_ends_the_game_and_stops_further_monster_actions():
     n = len(g.messages)
     g.wait()
     assert len(g.messages) == n
+
+
+def test_nobody_attacks_a_player_who_is_already_dead():
+    g = arena_game()
+    g.player.hp = 1
+    for pos in ((4, 7), (6, 7), (5, 6)):
+        spawn(g, "goblin", pos)
+    g.wait()
+    assert g.state == "dead"
+    assert sum("hits you" in m for m in g.messages) == 1

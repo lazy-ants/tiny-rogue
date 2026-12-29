@@ -6,6 +6,7 @@
 - One press of `r` (rest) could starve you to death. Resting now stops when hunger gets worse, HP drops
   or anything else is reported, and is refused when you are too hungry to heal.
 - Goblin archers and the dragon could hit you from the far diagonals, where you could not see them.
+- Monsters no longer keep hitting you "for 0" after the blow that killed you.
 
 ## 0.2.0
 

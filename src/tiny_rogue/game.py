@@ -422,7 +422,8 @@ class Game:
         damage, crit = roll_damage(
             monster.attack_power if power is None else power, self.player.armor_value, self.rng
         )
-        lost = self.damage_player(damage, f"a {monster.name}")
+        article = "an" if monster.name[0] in "aeiou" else "a"
+        lost = self.damage_player(damage, f"{article} {monster.name}")
         self.log(f"The {monster.name} {verb} you for {lost}{'!' if crit else '.'}")
 
     def _player_attacks(self, monster: Monster) -> None:

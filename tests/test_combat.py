@@ -1,7 +1,9 @@
 import random
 
+from helpers import arena_game
 from tiny_rogue.combat import CRIT_CHANCE, attack, roll_damage
 from tiny_rogue.entities import Entity
+from tiny_rogue.monsters import create_monster
 
 
 def ent(hp=20, power=5, defense=0) -> Entity:
@@ -55,3 +57,11 @@ def test_attack_applies_damage_and_reports_kill_without_overkill():
     res = attack(a, b, rng)
     assert res.killed and not b.alive
     assert res.damage == 7  # only the HP that was actually there
+
+
+def test_the_killer_is_named_with_the_right_article():
+    for key, name in (("ogre", "an ogre"), ("dragon", "an ancient dragon"), ("rat", "a rat")):
+        g = arena_game()
+        g.player.hp = 1
+        g.monster_attacks(create_monster(key, (6, 7)), power=99)
+        assert g.killed_by == name

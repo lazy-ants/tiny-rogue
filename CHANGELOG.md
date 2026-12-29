@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- One press of `r` (rest) could starve you to death. Resting now stops when hunger gets worse, HP drops
+  or anything else is reported, and is refused when you are too hungry to heal.
+
 ## 0.2.0
 
 ### Added

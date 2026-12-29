@@ -85,7 +85,8 @@ def test_bot_picks_up_visible_loot():
 def test_whole_bot_games_terminate_without_errors(seed):
     result = play_bot_game(seed, max_turns=3000)
     assert result.outcome in {"won", "dead", "timeout"}
-    assert result.depth >= 1 and result.turns <= 3000
+    # the limit is checked between actions, and one rest can take 150 turns
+    assert result.depth >= 1 and result.turns < 3000 + 150
     assert result.score >= 100
 
 

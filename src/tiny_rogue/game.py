@@ -329,9 +329,12 @@ class Game:
         self.turn += 1
         self._check_player_death()
 
+    def _can_regenerate(self) -> bool:
+        return self.player.hunger in ("Fed", "Hungry")
+
     def _regenerate(self) -> None:
         p = self.player
-        if p.alive and (self.turn + 1) % REGEN_INTERVAL == 0 and p.hunger in ("Fed", "Hungry"):
+        if p.alive and (self.turn + 1) % REGEN_INTERVAL == 0 and self._can_regenerate():
             p.heal(1)
 
     def auto_explore(self) -> int:
@@ -357,19 +360,30 @@ class Game:
         return autoplay.run(self, autoplay.stairs_path)
 
     def rest(self, limit: int = 150) -> int:
-        """Wait until healed, a monster shows up, or ``limit`` turns pass. Returns turns spent."""
+        """Wait until healed, something happens, or ``limit`` turns pass. Returns turns spent.
+
+        Refused when too hungry to heal: waiting would only burn food, and then HP.
+        """
         if self.over:
             return 0
         if self.enemies_in_sight():
             self.log("You can't rest with enemies in sight.")
             return 0
+        if self.player.hp < self.player.max_hp and not self._can_regenerate():
+            self.log("You are too hungry to heal by resting. Find something to eat.")
+            return 0
         spent = 0
         while spent < limit and not self.over and self.player.hp < self.player.max_hp:
+            hp, logged = self.player.hp, len(self.messages)
             self.wait()
             spent += 1
+            if self.over:
+                break
             if self.enemies_in_sight():
                 self.log("Something comes into view!")
                 break
+            if self.player.hp < hp or len(self.messages) > logged:
+                break  # hunger, a noticed trap...: let the player decide
         return spent
 
     def enemies_in_sight(self) -> list[Monster]:

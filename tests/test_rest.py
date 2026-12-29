@@ -1,4 +1,5 @@
 from helpers import arena_game
+from tiny_rogue.entities import HUNGRY_BELOW, WEAK_BELOW
 from tiny_rogue.game import REGEN_INTERVAL
 from tiny_rogue.monsters import create_monster
 
@@ -72,3 +73,37 @@ def test_rest_stops_when_the_game_is_over():
     g = arena_game()
     g.state = "dead"
     assert g.rest() == 0
+
+
+def test_rest_stops_at_every_new_stage_of_hunger():
+    for satiety, word in ((HUNGRY_BELOW, "hungry"), (WEAK_BELOW, "weak")):
+        g = arena_game()
+        g.player.hp = 10
+        g.player.satiety = satiety + 2
+        assert g.rest() == 3
+        assert word in g.messages[-1]
+
+
+def test_rest_never_starves_the_player():
+    for satiety in (WEAK_BELOW - 1, 1, 0):
+        g = arena_game()
+        g.player.hp = 20
+        g.player.satiety = satiety
+        assert g.rest() == 0 and g.turn == 0
+        assert g.player.hp == 20 and not g.over
+        assert "too hungry" in g.messages[-1]
+
+
+def test_rest_while_hungry_still_heals():
+    g = arena_game()
+    g.player.hp = g.player.max_hp - 1
+    g.player.satiety = HUNGRY_BELOW - 1
+    assert g.rest() > 0
+    assert g.player.hp == g.player.max_hp
+
+
+def test_resting_at_full_health_does_not_talk_about_food():
+    g = arena_game()
+    g.player.satiety = 0
+    said = len(g.messages)
+    assert g.rest() == 0 and len(g.messages) == said

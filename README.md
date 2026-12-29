@@ -66,7 +66,7 @@ Without installing: `PYTHONPATH=src python -m tiny_rogue`.
 | --- | --- |
 | `h j k l` `y u b n`, arrows, keypad | move / attack (bump into monsters) |
 | `.` `s` `5` | wait a turn |
-| `r` | rest until healed (stops when something shows up) |
+| `r` | rest until healed (stops when something happens; refused when too hungry to heal) |
 | `x` | auto-explore: walk to loot, then the nearest unexplored edge |
 | `>` | take the stairs, or travel to them if you have seen them |
 | `i` | inventory: press an item's letter to use, drink, read, eat or equip it |

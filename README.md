@@ -100,21 +100,21 @@ happens that deserves your attention (a pickup, a trap, hunger).
   A damaged table is kept as `scores.json.corrupt` when the next score is saved.
 
 Everything is deterministic for a given seed and the same sequence of keys, so a bad death can be
-replayed and a good run can be shared.
+replayed and a good run can be shared (with the same version of the game: fixes change the outcome).
 
 ## Balance is measured, not guessed
 
 `tiny-rogue --simulate N` plays N headless games with a simple rule-based autopilot (it fights,
 drinks potions, eats, equips gear, explores and descends, but has no real tactics) and prints
 statistics. The numbers for monsters, loot and food were tuned against 200-game runs so that the
-bot wins roughly a quarter of the time while a careful human does considerably better:
+bot wins a bit less than a third of the time while a careful human does considerably better:
 
 ```
 $ tiny-rogue --simulate 200 --seed 5000
 games:       200
-victories:   55 (27.5%)
-avg depth:   7.50
-top killers: ancient dragon 83, goblin archer 31, troll 16, starvation 11, ogre 2
+victories:   63 (31.5%)
+avg depth:   7.45
+top killers: ancient dragon 88, goblin archer 23, troll 13, starvation 8, ogre 4
 ```
 
 A test pins loose bounds on those numbers so a careless tweak that makes the game trivial or
@@ -126,7 +126,7 @@ rule exist.
 
 ```sh
 pip install -e ".[dev]"
-pytest -q                  # ~480 tests, about a minute (the balance tests simulate games)
+pytest -q                  # ~500 tests, about a minute (the balance tests simulate games)
 ruff check . && ruff format --check .
 ```
 

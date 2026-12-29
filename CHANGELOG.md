@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 ### Fixed
 - One press of `r` (rest) could starve you to death. Resting now stops when hunger gets worse, HP drops
@@ -9,6 +9,9 @@
 - Monsters no longer keep hitting you "for 0" after the blow that killed you.
 - The death screen and the score table say "an ogre" and "an ancient dragon".
 - Ctrl-C quits cleanly and prints the seed instead of a Python traceback.
+
+The same seed and keys can play out differently than in 0.2.0. The autopilot now wins 31.5% of the
+200 reference games (27.5% before).
 
 ## 0.2.0
 

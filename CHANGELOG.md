@@ -8,6 +8,7 @@
 - Goblin archers and the dragon could hit you from the far diagonals, where you could not see them.
 - Monsters no longer keep hitting you "for 0" after the blow that killed you.
 - The death screen and the score table say "an ogre" and "an ancient dragon".
+- Ctrl-C quits cleanly and prints the seed instead of a Python traceback.
 
 ## 0.2.0
 

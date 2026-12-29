@@ -40,9 +40,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     seed = resolve_seed(options)
     game = Game(seed)
-    ui.play(game)
+    status = 0
+    try:
+        ui.play(game)
+    except KeyboardInterrupt:  # Ctrl-C quits; curses has already restored the terminal
+        status = 130
     print(f"Seed {seed} (replay with: tiny-rogue --seed {seed})")
-    return 0
+    return status
 
 
 if __name__ == "__main__":

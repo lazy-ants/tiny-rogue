@@ -66,3 +66,14 @@ def test_json_alone_is_a_usage_error(capsys):
         cli.main(["--json"])
     assert exc.value.code == 2
     assert "--json needs" in capsys.readouterr().err
+
+
+def test_ctrl_c_quits_without_a_traceback_and_still_prints_the_seed(monkeypatch, capsys):
+    def interrupted(game):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True, raising=False)
+    monkeypatch.setattr(cli.ui, "play", interrupted)
+    assert cli.main(["--seed", "42"]) == 130
+    assert "Seed 42" in capsys.readouterr().out

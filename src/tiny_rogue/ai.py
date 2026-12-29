@@ -78,13 +78,24 @@ def erratic(game: Game, monster: Monster) -> None:
 ERRATIC_CHANCE = 0.5
 
 
+def can_target(game: Game, monster: Monster) -> bool:
+    """In range with a clear line, and in the player's view: nobody shoots unseen.
+
+    The view is round and a range is square, so the far diagonals are in range but out of sight.
+    """
+    return (
+        chebyshev(monster.pos, game.player.pos) <= monster.attack_range
+        and game.level.is_visible(monster.pos)
+        and has_line_of_sight(game.level, monster.pos, game.player.pos)
+    )
+
+
 def ranged(game: Game, monster: Monster) -> None:
     """Archers shoot from a distance when they can see the player and melee when cornered."""
     if adjacent_to_player(game, monster):
         game.monster_attacks(monster)
         return
-    dist = chebyshev(monster.pos, game.player.pos)
-    if dist <= monster.attack_range and has_line_of_sight(game.level, monster.pos, game.player.pos):
+    if can_target(game, monster):
         game.monster_attacks(monster, verb="shoots")
     else:
         step_toward_player(game, monster)
@@ -138,12 +149,7 @@ def boss(game: Game, monster: Monster) -> None:
     if adjacent_to_player(game, monster):
         game.monster_attacks(monster)
         return
-    dist = chebyshev(monster.pos, game.player.pos)
-    if (
-        monster.cooldown == 0
-        and dist <= monster.attack_range
-        and has_line_of_sight(game.level, monster.pos, game.player.pos)
-    ):
+    if monster.cooldown == 0 and can_target(game, monster):
         monster.cooldown = BREATH_COOLDOWN
         game.monster_attacks(monster, power=monster.power - 1, verb="scorches")
         return

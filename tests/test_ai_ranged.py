@@ -57,3 +57,16 @@ def test_archer_uses_melee_when_adjacent():
     g.wait()
     assert any("hits you" in m for m in g.messages)
     assert not any("shoots" in m for m in g.messages)
+
+
+def test_nobody_shoots_from_outside_the_players_view():
+    for key in ("archer", "dragon"):
+        g = arena_game()
+        m = create_monster(key, (11, 13))  # 6 tiles off on both axes: in range, out of view
+        m.alerted = True
+        g.monsters.append(m)
+        assert not g.level.is_visible(m.pos)
+        hp = g.player.hp
+        g.wait()
+        assert g.player.hp == hp, key
+        assert m.pos != (11, 13), "it walks closer instead"

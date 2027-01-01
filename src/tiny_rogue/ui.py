@@ -97,10 +97,10 @@ class App:
     def _inventory(self, dropping: bool = False) -> None:
         self.render(view.inventory_frame(self.game, dropping))
         key = self.screen.key()
-        if is_cancel(key):
-            return
         slot = inventory_choice(key)
-        if slot is None:
+        # "i" closes the pack, but with nine or more items it is also the letter of one of them.
+        in_use = slot is not None and slot < len(self.game.player.inventory)
+        if slot is None or (is_cancel(key) and not in_use):
             return
         act = self.game.drop_item if dropping else self.game.use_item
         if not act(slot) and slot >= len(self.game.player.inventory):

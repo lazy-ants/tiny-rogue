@@ -2,6 +2,7 @@ import pytest
 
 from fake_screen import FakeScreen, OutOfKeys
 from helpers import arena_game
+from tiny_rogue.entities import INVENTORY_SIZE
 from tiny_rogue.highscores import HighScores
 from tiny_rogue.keys import ESCAPE
 from tiny_rogue.monsters import create_monster
@@ -124,3 +125,22 @@ def test_unwritable_score_file_does_not_crash_the_end_screen(tmp_path):
     blocker.write_text("x")
     App(g, screen, HighScores(blocker / "s.json")).run()
     assert "YOU DIED" in " ".join(d.text for f in screen.frames for d in f)
+
+
+@pytest.mark.parametrize("command", ["i", "d"])
+def test_every_slot_of_a_full_pack_can_be_chosen(tmp_path, command):
+    for slot in range(INVENTORY_SIZE):
+        g = arena_game()
+        g.player.inventory = ["ration"] * INVENTORY_SIZE
+        g.player.inventory[slot] = "scroll_mapping"
+        app, _ = make([command, chr(ord("a") + slot)], tmp_path, g)
+        play_until_out_of_keys(app)
+        assert "scroll_mapping" not in g.player.inventory, f"slot {slot}"
+
+
+def test_i_closes_the_pack_while_it_is_not_the_letter_of_an_item(tmp_path):
+    g = arena_game()
+    g.player.inventory = ["ration"] * 8
+    app, _ = make("ii", tmp_path, g)
+    play_until_out_of_keys(app)
+    assert g.turn == 0 and "You have nothing in that slot." not in g.messages

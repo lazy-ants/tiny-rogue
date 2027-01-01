@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+### Fixed
+- The ninth item in the pack, `i`, could be neither used nor dropped: the letter closed the pack instead.
+
 ## 0.2.1
 
 ### Fixed

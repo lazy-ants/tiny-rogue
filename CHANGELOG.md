@@ -5,6 +5,7 @@
 ### Fixed
 - The ninth item in the pack, `i`, could be neither used nor dropped: the letter closed the pack instead.
 - Three lines of the help screen were cut off, among them how to attack and the symbol for scrolls.
+- When the score table cannot be written, the end screen says so. It used to say "not good enough for the top ten".
 
 ## 0.2.1
 

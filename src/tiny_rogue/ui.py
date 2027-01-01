@@ -107,13 +107,14 @@ class App:
             self.game.log("You have nothing in that slot.")
 
     def _show_end(self) -> None:
+        rank, saved = None, True
         try:
             rank = self.scores.add(entry_from_game(self.game))
-            table = self.scores.load()
         except OSError:
-            rank, table = None, []
+            saved = False
+        table = self.scores.load()
         self.render()
-        self._pause(view.end_frame(self.game, rank, table))
+        self._pause(view.end_frame(self.game, rank, table, saved))
 
 
 class CursesScreen:

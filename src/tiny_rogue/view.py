@@ -221,7 +221,9 @@ def format_scores(entries: list[ScoreEntry]) -> str:
     return "\n".join(rows)
 
 
-def end_frame(game: Game, rank: int | None, table: list[ScoreEntry]) -> list[Draw]:
+def end_frame(
+    game: Game, rank: int | None, table: list[ScoreEntry], saved: bool = True
+) -> list[Draw]:
     won = game.state == "won"
     lines: list[tuple[str, str]] = [
         ("*** VICTORY ***" if won else "*** YOU DIED ***", "title" if won else "hud_danger"),
@@ -237,7 +239,9 @@ def end_frame(game: Game, rank: int | None, table: list[ScoreEntry]) -> list[Dra
         lines.append((f"{label:<24}{points:>8}", "overlay"))
     lines.append((f"{'TOTAL':<24}{compute_score(game):>8}", "overlay_title"))
     lines.append(("", "overlay"))
-    if rank is None:
+    if not saved:
+        lines.append(("This score could not be saved.", "hud_danger"))
+    elif rank is None:
         lines.append(("Not good enough for the top ten this time.", "overlay_dim"))
     else:
         lines.append((f"New high score! You are number {rank} of the top ten.", "overlay_title"))

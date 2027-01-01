@@ -124,7 +124,9 @@ def test_unwritable_score_file_does_not_crash_the_end_screen(tmp_path):
     blocker = tmp_path / "file"
     blocker.write_text("x")
     App(g, screen, HighScores(blocker / "s.json")).run()
-    assert "YOU DIED" in " ".join(d.text for f in screen.frames for d in f)
+    shown = " ".join(d.text for f in screen.frames for d in f)
+    assert "YOU DIED" in shown
+    assert "could not be saved" in shown and "Not good enough" not in shown
 
 
 @pytest.mark.parametrize("command", ["i", "d"])

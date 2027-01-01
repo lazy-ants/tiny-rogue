@@ -85,18 +85,24 @@ class App:
                 self._pause(view.help_frame())
 
     # -- modal screens -----------------------------------------------------------------------
+    def _ask(self, overlay: list[Draw] | None = None) -> int:
+        """Show ``overlay`` and wait for a key. A resized window is redrawn, it is not an answer."""
+        while True:
+            self.render(overlay)
+            key = self.screen.key()
+            cmd = parse_key(key)
+            if cmd is None or cmd.kind != "redraw":
+                return key
+
     def _pause(self, overlay: list[Draw]) -> None:
-        self.render(overlay)
-        self.screen.key()
+        self._ask(overlay)
 
     def _confirm_quit(self) -> bool:
         self.game.log(QUIT_PROMPT)
-        self.render()
-        return self.screen.key() in (ord("y"), ord("Y"))
+        return self._ask() in (ord("y"), ord("Y"))
 
     def _inventory(self, dropping: bool = False) -> None:
-        self.render(view.inventory_frame(self.game, dropping))
-        key = self.screen.key()
+        key = self._ask(view.inventory_frame(self.game, dropping))
         slot = inventory_choice(key)
         # "i" closes the pack, but with nine or more items it is also the letter of one of them.
         in_use = slot is not None and slot < len(self.game.player.inventory)

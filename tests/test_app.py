@@ -1,3 +1,5 @@
+import curses
+
 import pytest
 
 from fake_screen import FakeScreen, OutOfKeys
@@ -146,3 +148,21 @@ def test_i_closes_the_pack_while_it_is_not_the_letter_of_an_item(tmp_path):
     app, _ = make("ii", tmp_path, g)
     play_until_out_of_keys(app)
     assert g.turn == 0 and "You have nothing in that slot." not in g.messages
+
+
+def test_resizing_the_window_does_not_answer_or_close_anything(tmp_path):
+    g = arena_game()
+    g.player.inventory = ["scroll_mapping"]
+    keys = ["?", curses.KEY_RESIZE, "x", "i", curses.KEY_RESIZE, "a", "q", curses.KEY_RESIZE, "y"]
+    app, screen = make(keys, tmp_path, g)
+    assert app.run() is False  # every key reached the screen it was meant for
+    assert g.player.inventory == [] and g.turn == 1
+    assert not screen.script
+
+
+def test_the_end_screen_survives_a_resize(tmp_path):
+    g = arena_game()
+    g.state, g.killed_by = "dead", "a rat"
+    app, screen = make([curses.KEY_RESIZE, curses.KEY_RESIZE, "x"], tmp_path, g)
+    assert app.run() is True
+    assert not screen.script and "YOU DIED" in screen.last_text

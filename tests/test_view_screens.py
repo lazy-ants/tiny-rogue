@@ -61,3 +61,7 @@ def test_help_lists_the_important_keys_and_symbols():
     out = text(help_frame())
     for needle in ["hjkl", "rest", "stairs", "inventory", "auto-explore", "hunger", "$ gold"]:
         assert needle in out
+
+
+def test_help_is_not_cut_off():
+    assert "…" not in text(help_frame())
